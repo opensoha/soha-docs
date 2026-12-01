@@ -7,13 +7,13 @@
 ## 当前契约版本
 
 - OpenAPI title: `Soha API`
-- OpenAPI version: `0.2.0`
+- OpenAPI version: `0.2.3`
 - 源契约工件：`openapi/soha-api.yaml`
 - 生成契约工件：`openapi/soha-api.json`
 - Go 工件包：`github.com/opensoha/soha/contracts/openapi`
 - npm 包：`@opensoha/contracts`
 
-本页与自动生成的参考索引对应已发布的契约标签 `contracts/v0.2.0`，文档 CI 固定绑定到该标签对应的主仓源码提交。前端与 Node 生态消费 `@opensoha/contracts@0.2.0`，官方 Go 模块代理消费 `github.com/opensoha/soha/contracts@v0.2.0`。历史独立仓库源码与原始发行附件已归档保全在主仓历史记录中；旧独立仓库退役后，历史下载地址与旧导入路径不再作为受支持入口。
+本页与自动生成的参考索引对应已发布的契约标签 `contracts/v0.2.3`，文档 CI 固定绑定到该标签对应的主仓源码提交。前端与 Node 生态消费 `@opensoha/contracts@0.2.3`，官方 Go 模块代理消费 `github.com/opensoha/soha/contracts@v0.2.3`。历史独立仓库源码与原始发行附件已归档保全在主仓历史记录中；旧独立仓库退役后，历史下载地址与旧导入路径不再作为受支持入口。
 
 ## 契约目录
 
@@ -310,7 +310,7 @@ soha/contracts/
 
 ## 稳定导入入口
 
-已发布 SDK `0.2.0` 的代码导入路径如下：
+已发布 SDK `0.2.3` 的代码导入路径如下：
 
 ```text
 github.com/opensoha/soha/contracts/gen/go/sohaapi

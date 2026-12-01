@@ -1,19 +1,23 @@
-# Install from a GitHub Repository
+# Install from a Repository
 
-Repository installation lets an authorized operator preview a declarative plugin from a public GitHub repository without waiting for marketplace listing. The repository is not thereby trusted or official.
+Repository installation lets an authorized operator preview a plugin from a supported repository without waiting for marketplace listing. The repository is not thereby trusted or official.
 
-These steps apply to [Soha Core and embedded Web v0.1.15](https://github.com/opensoha/soha/releases/tag/v0.1.15) and [Soha CLI v0.2.2](https://github.com/opensoha/soha/releases/tag/cli/v0.2.2).
+The steps below cover the established public GitHub flow. Self-hosted Gitea, GitLab, and HTTPS single-plugin descriptors use the same preview-and-confirm model with a controlled `sourceType`; see [Controlled Plugin Sources](./controlled-plugin-sources.md) for their URL, SSRF, allowlist, and token requirements. A deployment that does not accept `sourceType` must keep using public GitHub.
 
-## Supported repository references
+The established GitHub steps below apply to [Soha Core and embedded Web v0.1.15](https://github.com/opensoha/soha/releases/tag/v0.1.15) and [Soha CLI v0.2.2](https://github.com/opensoha/soha/releases/tag/cli/v0.2.2). Controlled sources require a deployment that includes the adapters; confirm its release notes and preview support before relying on them.
+
+## Supported GitHub repository references
 
 Enter a public repository URL such as `https://github.com/owner/repository` to select the latest stable GitHub Release. If the repository has no stable Release, select a branch explicitly. Use `/releases/tag/<tag>` for a published release, or use `/tree/<ref>` or `--ref` for a specific branch, tag, or commit. Soha pins the preview to the full 40-character commit SHA.
 
-Soha reads only the repository-root `plugin.manifest.json`. Private repositories, arbitrary Git hosts, subdirectory manifests, `/blob/` file links, pull request links, and issue links are unsupported. The manifest must declare `runtime.mode: manifest-only`; this path does not clone the repository, fetch other files, or execute its scripts.
+Soha reads only the repository-root `plugin.manifest.json`. This public GitHub path does not support private repositories, arbitrary Git hosts, subdirectory manifests, `/blob/` file links, pull request links, or issue links. The manifest must declare `runtime.mode: manifest-only`; this path does not clone the repository, fetch other files, or execute its scripts.
+
+For a Gitea, GitLab, or HTTPS descriptor source, use the controlled-source flow instead of this public GitHub parser. Signed executable plugins follow the package and attestation flow rather than the declarative manifest-only restriction.
 
 ## Web installation
 
 1. Open the marketplace under **Settings → Extensions** and choose **Install from repository**.
-2. Enter the public GitHub repository URL and, optionally, a branch, tag, or commit. Start the preview.
+2. Enter the repository or HTTPS descriptor URL. For a controlled source, select its source type when the build exposes that choice. Optionally choose a branch, tag, or commit. Start the preview.
 3. Review the plugin identity, compatibility, requested permissions, repository, pinned commit, raw manifest digest, and source/integrity status. A repository install is not an official listing; digest matching does not mean signature verification or a safety review.
 4. Confirm installation. A new repository installation is disabled by default. Enable it separately after reviewing its declarations and configuring any required secrets.
 

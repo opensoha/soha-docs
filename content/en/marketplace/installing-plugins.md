@@ -13,7 +13,7 @@ Installing a plugin is a governed administrative operation. Before installation,
 
 ## CLI
 
-For direct installation from a public GitHub repository, follow [Install from a GitHub Repository](./installing-from-repositories.md). For authoring and catalog requirements, see [Publish a Plugin Repository](./publishing-plugin-repositories.md).
+For direct installation from a public GitHub repository, follow [Install from a Repository](./installing-from-repositories.md). For self-hosted Gitea, GitLab, and HTTPS descriptor sources, see [Controlled Plugin Sources](./controlled-plugin-sources.md). For authoring and catalog requirements, see [Publish a Plugin Repository](./publishing-plugin-repositories.md).
 
 ```bash
 soha plugin search

@@ -1,19 +1,23 @@
-# 从 GitHub 仓库安装
+# 从仓库安装
 
-仓库直装允许具备相应权限的运维人员预览公开 GitHub 仓库中的声明式插件，无需等待市场收录。仓库直装不会因此成为受信任来源或官方收录。
+仓库直装允许具备相应权限的运维人员预览受支持仓库中的插件，无需等待市场收录。仓库直装不会因此成为受信任来源或官方收录。
 
-以下步骤适用于 [Soha Core 与内嵌 Web v0.1.15](https://github.com/opensoha/soha/releases/tag/v0.1.15) 和 [Soha CLI v0.2.2](https://github.com/opensoha/soha/releases/tag/cli/v0.2.2)。
+以下步骤说明既有的公开 GitHub 流程。自建 Gitea、GitLab 和 HTTPS 单插件描述符使用相同的预览确认模型，并通过受控 `sourceType` 区分来源；其 URL、SSRF、allowlist 和 token 要求见[受控插件来源](./controlled-plugin-sources.md)。不接受 `sourceType` 的部署必须继续使用公开 GitHub。
 
-## 支持的仓库引用
+下文的既有 GitHub 步骤适用于 [Soha Core 与内嵌 Web v0.1.15](https://github.com/opensoha/soha/releases/tag/v0.1.15) 和 [Soha CLI v0.2.2](https://github.com/opensoha/soha/releases/tag/cli/v0.2.2)。受控来源要求部署包含相应适配器；依赖这些来源前，请确认部署发布说明和预览能力。
+
+## 支持的 GitHub 仓库引用
 
 输入公开仓库 URL（如 `https://github.com/owner/repository`）可选择最新稳定的 GitHub Release。如果仓库还没有稳定 Release，请明确选择分支。用 `/releases/tag/<tag>` 选择已发布版本，或用 `/tree/<ref>` 和 CLI 的 `--ref` 指定分支、标签或提交。Soha 将预览固定到完整的 40 位 Commit SHA。
 
-Soha 只读取仓库根目录的 `plugin.manifest.json`。私有仓库、任意 Git 托管平台、子目录 manifest、`/blob/` 文件链接、pull request 链接和 issue 链接均不支持。manifest 必须声明 `runtime.mode: manifest-only`；此流程不会克隆仓库、获取其他文件或执行仓库脚本。
+Soha 只读取仓库根目录的 `plugin.manifest.json`。此公开 GitHub 路径不支持私有仓库、任意 Git 托管平台、子目录 manifest、`/blob/` 文件链接、pull request 链接和 issue 链接。manifest 必须声明 `runtime.mode: manifest-only`；此流程不会克隆仓库、获取其他文件或执行仓库脚本。
+
+对于 Gitea、GitLab 或 HTTPS 描述符来源，请使用受控来源流程，而不是此公开 GitHub 解析器。签名的可执行插件走包和声明流程，不受声明式 manifest-only 限制。
 
 ## 使用 Web 安装
 
 1. 在 **设置 → 扩展** 中打开插件市场，选择 **从仓库安装**。
-2. 输入公开 GitHub 仓库 URL，可选填分支、标签或提交，然后开始预览。
+2. 输入仓库或 HTTPS 描述符 URL。受控来源在构建提供选择时选择对应来源类型。可选填分支、标签或提交，然后开始预览。
 3. 检查插件身份、兼容性、请求权限、仓库地址、固定提交、原始 manifest 摘要及来源/完整性状态。仓库直装不等于官方收录；摘要匹配不等于签名验签或安全审查。
 4. 确认安装。新仓库直装插件默认处于停用状态。审阅声明并配置所需密钥后，再单独启用。
 

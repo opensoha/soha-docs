@@ -13,7 +13,7 @@
 
 ## CLI
 
-从公开 GitHub 仓库直装请参阅[从 GitHub 仓库安装](./installing-from-repositories.md)。作者规范和目录要求见[发布插件仓库](./publishing-plugin-repositories.md)。
+从公开 GitHub 仓库直装请参阅[从仓库安装](./installing-from-repositories.md)。自建 Gitea、GitLab 和 HTTPS 描述符来源见[受控插件来源](./controlled-plugin-sources.md)。作者规范和目录要求见[发布插件仓库](./publishing-plugin-repositories.md)。
 
 ```bash
 soha plugin search

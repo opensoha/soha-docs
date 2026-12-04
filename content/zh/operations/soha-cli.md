@@ -730,3 +730,16 @@ soha diagnose --profile local --tool k8s.pods.logs --ai-client-id codex-local --
 soha completion bash
 soha completion zsh
 ```
+
+Bash 与 Zsh 补全脚本已支持任意多级子命令递归补全（如 `soha network-access vpn profiles`、`soha ai mesh inquiries`、`soha k8s tls-certs list`）。
+
+## 高频运维命令补齐与范围边界
+
+当前候选版本已补齐以下运维高频子命令，且在 `GOWORK=off` 声明依赖模式下可直接编译运行：
+
+- **Kubernetes 进阶只读/受控运维**：`soha k8s overview`、`soha k8s tls-certs list|retry|secret-cert`、`soha k8s finops`。
+- **网络访问（VPN / 终端入网 / 联动 / 代理）**：`soha network-access vpn|onboarding|response|proxy-instances`（详见[网络访问工作台运维指南](./network-access.md)）。
+- **Workspace App Hosting 治理**：`soha host settings|approvals|suspend|unsuspend|transfer|logs|runtime-usage|portal`（详见[工作区应用托管](./app-hosting.md)）。
+- **持续交付只读与模板更新**：`soha delivery applications environments|runtime-summary|pods|service-directory`、`soha delivery template-updates`。
+- **控制面备份、门户待办与助手互联**：`soha backup`、`soha portal inbox|onboarding`、`soha ai mesh assets|profile|inquiries|delegations|inheritance`（详见[加密备份与门户待办](./backup-and-portal-inbox.md)与[Heya 助手互联与空间工作台](./assistant-mesh-and-space-map.md)）。
+- **非 CLI 目标说明**：3D 空间工作台（`/space`）为 Web 专属三维可视化能力，不纳入 `soha-cli` 命令范围。

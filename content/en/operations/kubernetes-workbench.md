@@ -85,3 +85,10 @@ Accept a cluster only after all of the following pass:
 8. Public Kubernetes operations have stable OpenAPI operation IDs and generated SDK types; internal and stream-only routes remain explicitly classified.
 
 Do not claim full Agent parity for private Prometheus or arbitrary custom resources. Public structured reads are contract-covered; sensitive reads, streams, and mutations remain intentionally narrower and must not be inferred from page visibility.
+
+## Overview Telemetry, TLS Certificate Lifecycle, and Read-Only FinOps
+
+- **Overview telemetry and read-only FinOps**: Inspect cluster overview telemetry (`soha k8s overview`) and read-only workload FinOps efficiency summaries (`soha k8s finops` / MCP tool `k8s.workloads.finops.read`) strictly within the caller's authorized cluster and namespace scope.
+- **TLS certificate lifecycle (`network.tls-lifecycle.v1`)**:
+  - List cert-manager certificates and issuance health (`soha k8s tls-certs list` / `k8s.tls_certificates.list`) and inspect public certificate metadata stored in Secrets (`soha k8s tls-certs secret-cert` / `k8s.secrets.certificate.read`) without returning private key material.
+  - Issuance retry (`soha k8s tls-certs retry` / `k8s.tls_certificates.retry`) requires `platform.network.certificates.retry` and `platform.configuration.secrets.view`, requires `certificates/status` RBAC (plus the Agent action allowlist in Agent mode), and enforces approval through AI Gateway MCP.

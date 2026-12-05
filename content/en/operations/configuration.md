@@ -69,7 +69,6 @@ Key backend fields now used by the runtime:
 - `http.cors_allowed_origins`: allowed browser origins for the frontend console
 - `auth.jwt.secret`, `auth.jwt.access_ttl`, `auth.jwt.refresh_ttl`
 - `auth.dev_principal.*`: bootstrap local account seed and, when enabled, the no-token development principal
-- `auth.oidc.*`: legacy runtime OIDC fallback only; it does not create settings-center login sources
 - `runtime.execution_runner_token`: shared bearer token for delivery, Docker, and AI Agent Runtime runner claim/callback APIs
 - `database.migration_path`: migration root directory (runtime resolves `migrations/<driver>/0001_init.sql`)
 - `database.migration_file`: explicit SQL bootstrap file override; the current repo baseline points at the consolidated PostgreSQL bootstrap file
@@ -154,7 +153,7 @@ The active console login source is now settings-driven rather than file-only.
 Operationally:
 
 - settings-center login sources are stored only under `identity.login_providers`
-- `auth.oidc.*` does not seed or backfill login sources
+- static YAML `auth.oidc.*` configuration has been removed; configure OIDC and all other third-party providers through the console login-settings page
 - operators can configure multiple concurrent providers from the console login-settings page
 
 Supported provider types in the current settings model:
@@ -316,7 +315,7 @@ The browser never talks to GitLab directly. Tokens stay in encrypted backend-man
 
 Move configuration with an import, deprecation, then deletion sequence:
 
-1. Legacy `auth.oidc.*` remains a YAML/runtime compatibility path where supported. It is not imported into the settings-center database and does not create a Login Settings provider; recreate the provider there before removing the YAML values.
+1. Legacy static `auth.oidc.*` YAML configuration and `/api/v1/auth/oidc/{login,callback}` routes have been removed. Configure all OIDC and third-party providers through Settings Center (`identity.login_providers`) and `/api/v1/auth/login/:providerID/{start,callback}`.
 2. Legacy `gitlab.*` is imported once when no GitLab connection exists. After import, use the Code Sources page as the write surface and retain YAML only as the documented startup fallback during the compatibility window.
 3. Old global Prometheus/Grafana Helm values are no longer rendered. Before upgrading, record the non-secret connection settings through the existing secure operational process, then configure each target cluster through its cluster settings/API and enter credentials there. A global connection cannot be assigned automatically in a multi-cluster installation.
 4. Do not add new features that depend on legacy YAML or Helm fields. Remove remaining compatibility fields only after their documented migration path has been verified.
@@ -358,9 +357,9 @@ control_plane:
 
 The AI workbench and automation policy choose `agentProviderId`; the runner only executes matching `AgentRun` rows. Provider-specific commands and workspaces belong in agent config, not in browser payloads. Hermes skill arguments should come from `AgentSkillBinding.providerSkillRef`, with soha skill ids used only as fallback. External providers should invoke soha read-only tools through `/api/v1/copilot/agent-runs/tool-call`, which validates the runner token, per-run callback token, and permission-filtered `AgentRun.toolBindings` snapshot before recording `ToolExecution`. The built-in Hermes/CLI POC prefetches a small read-only tool context into the provider prompt: events, logs, metrics, delivery releases, delivery builds, execution tasks, platform resource snapshots, Docker operation/service context, virtualization operations, alerts, and OnCall route resolution are currently executable. Trace routes and query DTOs remain for compatibility, but trace queries are unavailable until a future external provider integration is delivered. The generic external `logs.query` capability currently covers durable cluster logs only. Prefetch and provider-visible tools still depend on the run's toolset selection, including exact adapter ids such as `logs.v1` or source-kind aliases such as `logs`. Richer provider-native or MCP client tool protocols should still terminate at the same soha tool-call gateway.
 
-## CLI v2 authentication policy (pending release combination)
+## CLI v2 authentication policy
 
-Enable new session endpoints only after verifying matching Core/Web/CLI versions. They default to disabled. Key authentication and existing Web/App login remain separate.
+CLI v2 session endpoints default to disabled and are enabled by setting `auth.cli.enabled: true`. Key authentication and existing Web/App login remain separate.
 
 ```yaml
 auth:

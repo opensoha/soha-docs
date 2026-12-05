@@ -178,19 +178,11 @@ The sign-in entry point for each provider is:
 
 - `GET /api/v1/auth/login/:providerID/start`
 
-The compatibility entry point is retained:
-
-- `GET /api/v1/auth/oidc/login`
-
 ### 3. Callback Handling
 
 Unified provider callback endpoint:
 
 - `GET /api/v1/auth/login/:providerID/callback`
-
-The compatibility OIDC callback endpoint is retained:
-
-- `GET /api/v1/auth/oidc/callback`
 
 During callback handling, the backend:
 

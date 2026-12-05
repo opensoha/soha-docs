@@ -12,9 +12,7 @@
 - 登录选项查询：`GET /api/v1/auth/login-options`
 - 第三方浏览器登录入口：`GET /api/v1/auth/login/:providerID/start`
 - 第三方登录回调：`GET /api/v1/auth/login/:providerID/callback`
-- OIDC 浏览器登录入口：`GET /api/v1/auth/oidc/login`
-- OIDC 登录回调：`GET /api/v1/auth/oidc/callback`
-- OIDC 前端会话交换：`POST /api/v1/auth/oidc/exchange`
+- OIDC / OAuth2 前端会话交换：`POST /api/v1/auth/oidc/exchange`
 
 正式环境请求使用 `Authorization: Bearer <access-token>` 携带访问令牌。
 
@@ -54,9 +52,9 @@
 - `cluster_unavailable`
 - `internal_error`
 
-## CLI v2 认证（待发布组合）
+## CLI v2 认证
 
-这些增量端点需先验证 Core/Web/CLI 版本组合。既有 `/auth/login`、`/auth/refresh`、Web Cookie 与桌面端/登录源交换保留原协议。
+以下 CLI 认证端点在 Core 启用 `auth.cli.enabled: true` 后开放。既有 `/auth/login`、`/auth/refresh`、Web Cookie 与桌面端/登录源交换保持原协议。
 
 | 端点（位于 `/api/v1` 下） | 用途 |
 | --- | --- |

@@ -10,9 +10,10 @@ Plugin administration uses the following permission keys:
 plugin.view
 plugin.install
 plugin.upgrade
-plugin.manage
+plugin.lifecycle
+plugin.configure
 plugin.configure_secrets
-plugin.publish
+plugin.remove
 ```
 
 `plugin.view` allows viewing the marketplace and installed plugins. Installing, enabling, disabling, upgrading, removing, and configuring secrets are each gated by elevated permissions.

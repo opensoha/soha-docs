@@ -408,21 +408,23 @@ Approval persists a stable workflow ID and an `unknown` dispatch fence before in
 
 ## Login
 
-> CLI v2 authentication is being prepared for release. The device, credential-store and rotation-recovery behavior below requires a matching Core/Web/CLI combination. Enable `auth.cli.enabled` only after compatibility verification. Older instances require explicit `--method legacy-password`; the new CLI never silently falls back to passwords.
-
-Browser device authorization is the default, so third-party users do not need a local password:
+Browser device authorization is the default when `auth.cli.enabled` is enabled on Core, so third-party users do not need a local password:
 
 ```bash
 soha login --server http://127.0.0.1:8080 --profile local
 # Remote terminals or manual browser opening
 soha login --server https://soha.example.com --profile local --device-code --no-browser
+# Bind a CLI device session to gateway_only governed AI mode for a registered AI client and skill
+soha login --server https://soha.example.com --profile codex --governed-ai --ai-client-id codex --skill-id soha --device-code --no-browser
 ```
 
 Open the complete URL printed by the terminal, sign in to the same Soha instance, and enter its six-digit code, including leading zeroes. Review the account, instance, terminal, permissions and expiry before explicitly approving or denying. A six-digit code alone cannot locate arbitrary requests. The request locator is a high-entropy, unguessable handle in the URL fragment; Web removes it before third-party login and retains it briefly in the current tab. Do not forward login links or approve requests initiated by someone else.
 
+When `--governed-ai` is passed during device login, the server persists `accessMode: "gateway_only"` and pins the specified `--ai-client-id` and `--skill-id` on the CLI session. That session can only call governed AI Gateway endpoints and cannot escalate outside the bound AI client or skill via client headers.
+
 Accounts with MFA must verify an existing authenticator, Passkey or recovery code. Enrolling a new factor cannot replace verification with an existing factor. Requests expire after five minutes by default. Ctrl+C attempts cancellation. After a lost response, repeating login for the same server/profile resumes the original request. Use `--restart` to abandon it and review CLI sessions in your profile.
 
-Local passwords remain an explicit compatibility path, subject to account and instance policy:
+Local passwords remain an explicit option when allowed by account and instance policy:
 
 ```bash
 soha login --server http://127.0.0.1:8080 --profile local --method password --login admin
@@ -430,17 +432,22 @@ soha login --server http://127.0.0.1:8080 --profile local --method password --lo
 soha login --server http://127.0.0.1:8080 --profile local --method password --login admin --password-stdin
 ```
 
-Instances requiring additional verification direct users to browser device login. SSO/MFA is not bypassed. Use `--method legacy-password` for the original endpoint on an older instance.
+Instances requiring additional verification direct users to browser device login. SSO/MFA is not bypassed.
 
-Key import accepts personal access tokens (PATs) and service-account tokens:
+Key import accepts unified personal access tokens (`soha_pat_...`) and service-account tokens (`soha_sat_...`), in either `standard` or `gateway_only` `accessMode`:
 
 ```bash
+# Mint a governed AI PAT or SAT bound to an AI client and skill
+soha token create --name codex --governed-ai --ai-client-id codex --skill-id k8s-sre --profile local
+soha service-account token-create --service-account-id sa_123 --name automation --governed-ai --ai-client-id ci-agent --skill-id delivery-developer --profile local
 # Feed a Key from a secret manager or controlled stdin; never put it in arguments
 soha login --server https://soha.example.com --profile local --with-token
 soha whoami --profile local --json
+# Require a gateway_only CLI session or PAT/SAT when starting the local MCP proxy
+soha mcp --require-governed --profile codex
 ```
 
-Import validates the identity and stores the original Key without creating a refreshable user session. PATs retain their selected permissions; service-account tokens retain their service identity. An LLM Key does not automatically gain platform permissions. CI can inject `SOHA_SERVER` and `SOHA_TOKEN` for stateless authentication without a profile. Environment tokens are never refreshed or persisted. Logging out or removing a profile does not unset environment variables.
+Import validates the identity and stores the original Key without creating a refreshable user session. PATs (`soha_pat_`) retain their selected permissions and `accessMode`; service-account tokens (`soha_sat_`) retain their service identity and `accessMode`. A `gateway_only` credential is restricted exclusively to governed AI Gateway endpoints with its server-persisted `governedAI` binding, and an LLM Key does not automatically gain platform permissions. CI can inject `SOHA_SERVER` and `SOHA_TOKEN` for stateless authentication without a profile. Environment tokens are never refreshed or persisted. Logging out or removing a profile does not unset environment variables.
 
 ### Credential storage and isolation
 

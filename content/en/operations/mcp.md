@@ -8,7 +8,7 @@ MCP is not placed directly inside handlers or Kubernetes resource services. soha
 
 - infrastructure: `internal/infrastructure/mcp` (retained for Copilot data-source adapter validation and listing)
 - governance application layer: `internal/application/aigateway` (enforces RBAC, ToolGrant, AccessPolicy, and approval workflows)
-- API surface: `GET /api/v1/ai-gateway/capabilities` and `/api/v1/ai-gateway/mcp` (legacy static `GET /api/v1/mcp/capabilities` has been removed from Core runtime and remains only as a `deprecated: true` tombstone in OpenAPI `0.2.x`)
+- API surface: `GET /api/v1/ai-gateway/capabilities` and `/api/v1/ai-gateway/mcp` (legacy static `GET /api/v1/mcp/capabilities` has been removed from both Core runtime and OpenAPI)
 
 ## Registration Model
 

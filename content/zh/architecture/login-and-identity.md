@@ -175,19 +175,11 @@ SAML 登录源还保存并使用以下运行时字段：
 
 - `GET /api/v1/auth/login/:providerID/start`
 
-历史兼容入口继续保留：
-
-- `GET /api/v1/auth/oidc/login`
-
 ### 3. 回调处理
 
 统一第三方登录回调入口为：
 
 - `GET /api/v1/auth/login/:providerID/callback`
-
-兼容 OIDC 回调入口继续保留：
-
-- `GET /api/v1/auth/oidc/callback`
 
 后端在回调阶段依次完成：
 

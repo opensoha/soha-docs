@@ -60,7 +60,7 @@ MCP and Skills manifests declare required permission keys and scopes for discove
 - High-risk calls may enter approval hold before the owning service executes them.
 - Direct HTTP, CLI, and MCP calls use the same application-service permission check and audit path.
 
-Gateway administration is split by resource, including `ai.gateway.clients.manage`, `ai.gateway.tokens.manage`, `ai.gateway.grants.manage`, `ai.gateway.policies.manage`, `ai.gateway.skills.manage`, and `ai.gateway.approvals.manage`. The old `ai.gateway.manage` key is compatibility state, not the target grant.
+Gateway administration is split by resource and action, including `ai.gateway.clients.*`, `ai.gateway.tokens.*`, `ai.gateway.grants.*`, `ai.gateway.policies.*`, `ai.gateway.skills.*`, `ai.gateway.approvals.*`, and `ai.gateway.relay.*`.
 
 ## Decision Shape
 

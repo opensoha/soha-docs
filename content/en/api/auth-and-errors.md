@@ -12,9 +12,7 @@ The current backend uses real identity and session handling.
 - Login options: `GET /api/v1/auth/login-options`
 - Provider browser entry: `GET /api/v1/auth/login/:providerID/start`
 - Provider callback: `GET /api/v1/auth/login/:providerID/callback`
-- OIDC browser entry: `GET /api/v1/auth/oidc/login`
-- OIDC callback: `GET /api/v1/auth/oidc/callback`
-- OIDC frontend exchange: `POST /api/v1/auth/oidc/exchange`
+- OIDC/OAuth2 frontend exchange: `POST /api/v1/auth/oidc/exchange`
 
 Production-style requests use `Authorization: Bearer <access-token>`.
 
@@ -54,9 +52,9 @@ When `auth.enable_dev_auth` is enabled in `config.yaml`, the backend can still a
 - `cluster_unavailable`
 - `internal_error`
 
-## CLI v2 authentication (pending release combination)
+## CLI v2 authentication
 
-These additive endpoints require a verified Core/Web/CLI combination. Existing `/auth/login`, `/auth/refresh`, Web cookies and App/provider exchanges retain their original protocol.
+These CLI authentication endpoints require `auth.cli.enabled: true` on Core. Existing `/auth/login`, `/auth/refresh`, Web cookies and App/provider exchanges retain their original protocol.
 
 | Endpoint (below `/api/v1`) | Purpose |
 | --- | --- |

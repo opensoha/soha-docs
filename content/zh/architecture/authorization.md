@@ -60,7 +60,7 @@ MCP 与 Skills manifest 中的权限键和范围只用于发现与预检，不�
 - 高风险调用可以先进入审批挂起，再由所属服务执行。
 - 直接 HTTP、CLI 和 MCP 调用复用同一应用服务权限与审计路径。
 
-Gateway 管理按资源拆分，包括 `ai.gateway.clients.manage`、`ai.gateway.tokens.manage`、`ai.gateway.grants.manage`、`ai.gateway.policies.manage`、`ai.gateway.skills.manage` 和 `ai.gateway.approvals.manage`。旧 `ai.gateway.manage` 仅作为兼容状态存在。
+Gateway 管理按资源与动作拆分，包括 `ai.gateway.clients.*`、`ai.gateway.tokens.*`、`ai.gateway.grants.*`、`ai.gateway.policies.*`、`ai.gateway.skills.*`、`ai.gateway.approvals.*` 与 `ai.gateway.relay.*`。
 
 ## 决策结果
 

@@ -118,7 +118,6 @@ KubeVirt 虚拟化当前要求直连 Kubernetes 客户端，明确不支持 Agen
 - `GET /api/v1/builds?applicationId=<optional>&limit=50`
 - `POST /api/v1/builds/trigger`
 - `GET /api/v1/workflows?applicationId=<optional>&limit=50`
-- `POST /api/v1/workflows/trigger`
 - `POST /api/v1/workflows/:workflowRunID/approve`
 - `POST /api/v1/workflows/:workflowRunID/reject`
 - `GET /api/v1/releases?applicationId=<optional>&clusterId=<optional>&limit=50`
@@ -127,7 +126,7 @@ KubeVirt 虚拟化当前要求直连 Kubernetes 客户端，明确不支持 Agen
 - `GET /api/v1/integrations/gitlab/branches?projectId=<required>&search=<optional>&limit=50`
 - `GET /api/v1/integrations/gitlab/tags?projectId=<required>&search=<optional>&limit=50`
 
-控制台以创建并确认 `DeliveryPlan` 作为唯一交付写入口；直接触发构建、工作流和发布的端点继续作为兼容 API 保留。
+控制台以创建并确认 `DeliveryPlan` 作为唯一交付写入口；直接触发构建和发布的端点继续作为兼容 API 保留。
 
 ## Copilot 接口
 
@@ -335,7 +334,6 @@ KubeVirt 虚拟化当前要求直连 Kubernetes 客户端，明确不支持 Agen
 - `POST /api/v1/ai-gateway/llm/cohere/v2/rerank`
 - `GET /api/v1/ai-gateway/llm/anthropic/v1/models`
 - `POST /api/v1/ai-gateway/llm/anthropic/v1/messages`
-- `GET /api/v1/mcp/capabilities`（OpenAPI `0.2.x` 中保留为 `deprecated: true` 兼容墓碑；Core 运行时已移除，统一改用 `GET /api/v1/ai-gateway/capabilities`）
 
 ## 插件市场接口
 
@@ -367,7 +365,7 @@ KubeVirt 虚拟化当前要求直连 Kubernetes 客户端，明确不支持 Agen
 
 - 已纳入公开契约的 Gateway 运行时、令牌、审计、审批、治理、管理控制台（AI Clients / Tool Grants / Access Policies / Skill Bindings）与 MCP 能力端点均已列于上方，并由测试脚本自动核对 `../soha/contracts/openapi/soha-api.yaml`。
 - 14 个控制台治理管理端点（`/ai-gateway/ai-clients`、`/ai-gateway/tool-grants`、`/ai-gateway/access-policies`、`/ai-gateway/skill-bindings`）已全部并入公开 OpenAPI 契约工件，受保护操作均已声明 `x-soha-permissions`。
-- 历史遗留端点 `GET /api/v1/mcp/capabilities` 已从 Core 运行时移除，在 `0.2.x` OpenAPI 契约中仅保留 `deprecated: true` 墓碑声明，所有客户端统一使用 `GET /api/v1/ai-gateway/capabilities`。
+- 历史遗留端点 `GET /api/v1/mcp/capabilities` 已从 Core 运行时与 OpenAPI 契约中彻底移除，所有客户端统一使用 `GET /api/v1/ai-gateway/capabilities`。
 
 当前内置 Gateway 工具名称清单：
 
@@ -403,7 +401,7 @@ Kubernetes 相关工具均为只读工具，统一通过平台资源应用服务
 
 个人访问令牌（PAT）与服务账号令牌（SAT）在创建和轮换响应中仅一次性返回明文令牌值；数据库只持久化哈希值与显示前缀，调用方必须将返回的明文凭据妥善保存在本地 CLI 或 MCP 凭据存储中。
 
-AI 客户端、工具授权、访问策略与技能绑定管理端点均要求 `ai.gateway.manage` 权限。工具授权、访问策略与技能绑定支持 `user`、`service_account`、`role` 与 `ai_client` 四类主体；运行时评估会合并主体、角色与客户端维度的规则：拒绝（Deny）策略与授权始终优先，允许（Allow）记录构成白名单，技能绑定仅用于收敛可见的技能与能力引用，不会额外放大已有权限。
+AI 客户端、工具授权、访问策略与技能绑定管理端点按资源拆分校验权限（`ai.gateway.clients.*`、`ai.gateway.grants.*`、`ai.gateway.policies.*`、`ai.gateway.skills.*`）。工具授权、访问策略与技能绑定支持 `user`、`service_account`、`role` 与 `ai_client` 四类主体；运行时评估会合并主体、角色与客户端维度的规则：拒绝（Deny）策略与授权始终优先，允许（Allow）记录构成白名单，技能绑定仅用于收敛可见的技能与能力引用，不会额外放大已有权限。
 
 每次工具调用都会同时写入平台标准审计表与 `ai_gateway_audit_logs` 专用审计表。AI Gateway 专用审计记录保存操作者、AI 客户端、技能、工具名称、风险等级、资源范围、请求/结果状态及关联单据 ID，不会落盘完整令牌、kubeconfig、原始容器日志或未裁剪的全量工具输入。
 

@@ -102,8 +102,8 @@
       "path": "/api/v1/ai-gateway/personal-access-tokens",
       "status": "implemented",
       "permissions": [
-        "authenticated Gateway principal",
-        "ai.gateway.manage for cross-subject queries"
+        "ai.gateway.tokens.view",
+        "ai.gateway.view"
       ],
       "scopes": [
         "current user by default",
@@ -147,8 +147,8 @@
       "path": "/api/v1/ai-gateway/personal-access-tokens/:tokenID/revoke",
       "status": "implemented",
       "permissions": [
-        "token owner",
-        "ai.gateway.manage for delegated administration"
+        "ai.gateway.invoke",
+        "ai.gateway.tokens.revoke"
       ],
       "scopes": [
         "personal access token id",
@@ -168,8 +168,8 @@
       "path": "/api/v1/ai-gateway/personal-access-tokens/:tokenID/rotate",
       "status": "implemented",
       "permissions": [
-        "token owner",
-        "ai.gateway.manage for delegated administration"
+        "ai.gateway.invoke",
+        "ai.gateway.tokens.rotate"
       ],
       "scopes": [
         "personal access token id",
@@ -189,7 +189,7 @@
       "method": "GET",
       "path": "/api/v1/ai-gateway/service-accounts",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.tokens.view"],
       "scopes": [
         "service identity inventory",
         "roleIds, teamIds, and scopeGrantIds visibility"
@@ -207,7 +207,7 @@
       "method": "POST",
       "path": "/api/v1/ai-gateway/service-accounts",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.tokens.create"],
       "scopes": [
         "service account id and status",
         "roleIds",
@@ -228,7 +228,7 @@
       "method": "GET",
       "path": "/api/v1/ai-gateway/service-account-tokens",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.tokens.view"],
       "scopes": [
         "service-account token inventory",
         "service account subject",
@@ -247,7 +247,7 @@
       "method": "POST",
       "path": "/api/v1/ai-gateway/service-accounts/:serviceAccountID/tokens",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.tokens.create"],
       "scopes": [
         "serviceAccountID",
         "token scopes",
@@ -268,7 +268,7 @@
       "method": "POST",
       "path": "/api/v1/ai-gateway/service-account-tokens/:tokenID/revoke",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.tokens.revoke"],
       "scopes": [
         "service-account token id",
         "service account subject",
@@ -287,7 +287,7 @@
       "method": "POST",
       "path": "/api/v1/ai-gateway/service-account-tokens/:tokenID/rotate",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.tokens.rotate"],
       "scopes": [
         "service-account token id",
         "replacement token scopes and permissionKeys",
@@ -306,7 +306,7 @@
       "method": "GET",
       "path": "/api/v1/ai-gateway/audit-logs",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.view"],
       "scopes": [
         "actor, AI client, skill, tool, approval request, risk, result, and action filters",
         "time range",
@@ -326,7 +326,7 @@
       "path": "/api/v1/ai-gateway/approval-requests",
       "status": "implemented",
       "permissions": [
-        "ai.gateway.manage",
+        "ai.gateway.approvals.view",
         "approval candidate or related actor visibility"
       ],
       "scopes": [
@@ -348,7 +348,7 @@
       "path": "/api/v1/ai-gateway/approval-requests/:requestID/timeline",
       "status": "implemented",
       "permissions": [
-        "ai.gateway.manage",
+        "ai.gateway.approvals.view",
         "approval candidate or related actor visibility"
       ],
       "scopes": [
@@ -371,8 +371,9 @@
       "path": "/api/v1/ai-gateway/approval-requests/:requestID/:action",
       "status": "implemented",
       "permissions": [
-        "approval candidate authorization",
-        "ai.gateway.manage for authorized Gateway administration"
+        "ai.gateway.approvals.approve",
+        "ai.gateway.approvals.reject",
+        "ai.gateway.approvals.cancel"
       ],
       "scopes": [
         "requestID",
@@ -394,7 +395,7 @@
       "method": "GET",
       "path": "/api/v1/ai-gateway/governance/status",
       "status": "implemented",
-      "permissions": ["ai.gateway.manage"],
+      "permissions": ["ai.gateway.view"],
       "scopes": [
         "Gateway administration surface",
         "audit aggregation window from 1 to 168 hours"
@@ -405,26 +406,6 @@
           "label": "HTTP request",
           "kind": "http",
           "value": "GET /api/v1/ai-gateway/governance/status?windowHours=24"
-        }
-      ]
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/mcp/capabilities",
-      "status": "deprecated",
-      "deprecation": "Core 运行时已移除旧版静态端点，统一改用受 RBAC/ToolGrant/AccessPolicy 过滤的 GET /api/v1/ai-gateway/capabilities；OpenAPI 0.2.x 仅保留兼容墓碑。",
-      "permissions": [
-        "deprecated tombstone (use GET /api/v1/ai-gateway/capabilities)"
-      ],
-      "scopes": [
-        "deprecated legacy MCP capability discovery"
-      ],
-      "audit": "Removed from Soha Core runtime; callers must migrate to GET /api/v1/ai-gateway/capabilities where permission filtering and Gateway audit apply.",
-      "examples": [
-        {
-          "label": "Replacement HTTP request",
-          "kind": "http",
-          "value": "GET /api/v1/ai-gateway/capabilities"
         }
       ]
     },
@@ -542,54 +523,6 @@
       ]
     },
     {
-      "method": "GET",
-      "path": "/api/v1/auth/oidc/login",
-      "status": "implemented",
-      "permissions": ["public OIDC login entry"],
-      "scopes": [
-        "legacy single-provider OIDC configuration",
-        "state generation",
-        "redirect to configured identity provider"
-      ],
-      "compatibility": [
-        "Legacy browser entry retained for deployments that still use the single-provider OIDC settings path",
-        "New multi-provider login buttons should prefer /api/v1/auth/login/:providerID/start when a provider id is available"
-      ],
-      "deprecation": "Compatibility route only; no removal date is scheduled for 0.1.x, but new clients should prefer the provider-specific start route.",
-      "audit": "Starts the browser OIDC login redirect flow without exposing client secrets; the callback and exchange steps perform state validation and session issuance.",
-      "examples": [
-        {
-          "label": "HTTP redirect",
-          "kind": "http",
-          "value": "GET /api/v1/auth/oidc/login"
-        }
-      ]
-    },
-    {
-      "method": "GET",
-      "path": "/api/v1/auth/oidc/callback",
-      "status": "implemented",
-      "permissions": ["valid OIDC state and provider callback"],
-      "scopes": [
-        "authorization code",
-        "state parameter",
-        "legacy OIDC provider profile and local identity binding"
-      ],
-      "compatibility": [
-        "Legacy callback retained for existing OIDC provider redirect URLs",
-        "The backend still redirects to the same frontend exchange page as provider-specific callbacks"
-      ],
-      "deprecation": "Compatibility route only; no removal date is scheduled for 0.1.x, but new provider configurations should use /api/v1/auth/login/:providerID/callback.",
-      "audit": "Validates the OIDC callback, reconciles the provider identity with existing local roles and organizations, creates a session, and redirects to the console with a short-lived exchange code.",
-      "examples": [
-        {
-          "label": "HTTP redirect",
-          "kind": "http",
-          "value": "GET /api/v1/auth/oidc/callback?code=...&state=..."
-        }
-      ]
-    },
-    {
       "method": "POST",
       "path": "/api/v1/auth/oidc/exchange",
       "status": "implemented",
@@ -623,8 +556,7 @@
         "state generation and provider redirect URL"
       ],
       "compatibility": [
-        "Preferred multi-provider browser entry for new console integrations",
-        "Coexists with the legacy /api/v1/auth/oidc/login route during the 0.1.x compatibility line"
+        "Canonical multi-provider browser entry for all settings-center login providers"
       ],
       "audit": "Starts the selected provider browser redirect flow after resolving configured provider metadata; provider secrets remain server-side and the callback handles local identity reconciliation.",
       "examples": [
@@ -1091,7 +1023,7 @@
       "method": "DELETE",
       "path": "/api/v1/plugins/:pluginID",
       "status": "implemented",
-      "permissions": ["plugin.manage"],
+      "permissions": ["plugin.remove"],
       "scopes": [
         "installed plugin id",
         "plugin-owned asset cleanup or detachment",
@@ -1129,7 +1061,7 @@
       "method": "POST",
       "path": "/api/v1/plugins/:pluginID/enable",
       "status": "implemented",
-      "permissions": ["plugin.manage"],
+      "permissions": ["plugin.lifecycle"],
       "scopes": [
         "installed plugin id",
         "enabled state transition",
@@ -1148,7 +1080,7 @@
       "method": "POST",
       "path": "/api/v1/plugins/:pluginID/disable",
       "status": "implemented",
-      "permissions": ["plugin.manage"],
+      "permissions": ["plugin.lifecycle"],
       "scopes": [
         "installed plugin id",
         "disabled state transition",
@@ -1168,7 +1100,7 @@
       "path": "/api/v1/plugins/:pluginID/upgrade",
       "status": "implemented",
       "permissions": [
-        "plugin.manage",
+        "plugin.upgrade",
         "approval where required by new permissions or risk"
       ],
       "scopes": [
@@ -1189,7 +1121,10 @@
       "method": "PUT",
       "path": "/api/v1/plugins/:pluginID/config",
       "status": "implemented",
-      "permissions": ["plugin.configure_secrets"],
+      "permissions": [
+        "plugin.configure",
+        "plugin.configure_secrets when updating secret bindings"
+      ],
       "scopes": [
         "installed plugin id",
         "configuration fields and secret reference bindings",

@@ -69,7 +69,6 @@ security:
 - `http.cors_allowed_origins`：允许访问前端控制台的浏览器源地址列表
 - `auth.jwt.secret`、`auth.jwt.access_ttl`、`auth.jwt.refresh_ttl`：JWT 签名密钥及访问、刷新令牌有效期
 - `auth.dev_principal.*`：初始化本地种子账号；启用开发态免令牌鉴权时也作为默认开发身份
-- `auth.oidc.*`：仅作为旧版运行时 OIDC 回退配置，不会在设置中心创建登录源
 - `runtime.execution_runner_token`：交付、Docker 与 AI Agent Runtime Runner 领取和回调接口共用的 Bearer Token
 - `database.migration_path`：数据库迁移根目录（运行时解析为 `migrations/<driver>/0001_init.sql`）
 - `database.migration_file`：显式指定的 SQL 初始化迁移文件覆盖路径；当前仓库基线指向合并后的 PostgreSQL 初始化文件
@@ -154,7 +153,7 @@ security:
 运行规则如下：
 
 - 设置中心的登录源统一保存在 `identity.login_providers` 下
-- `auth.oidc.*` 不会初始化或回填设置中心的登录源
+- 静态 YAML `auth.oidc.*` 配置已移除，所有 OIDC 与第三方登录源均通过控制台“登录设置”页面管理
 - 管理员可在控制台“登录设置”页面同时配置多个并存的登录提供商
 
 当前设置模型支持的提供商类型：
@@ -316,7 +315,7 @@ GitLab 是全局代码源与系统集成，而不是交付工作台专属配置�
 
 配置迁移按“先导入、再废弃、最后删除”进行：
 
-1. 旧 `auth.oidc.*` 在仍受支持的场景中只是 YAML/运行时兼容路径；服务不会把它导入设置中心数据库，也不会创建“登录设置” Provider。删除 YAML values 前，应先在登录设置中重新创建对应 Provider。
+1. 旧版静态 `auth.oidc.*` YAML 配置与 `/api/v1/auth/oidc/{login,callback}` 路由已移除；所有 OIDC 与第三方登录源均通过设置中心（`identity.login_providers`）和 `/api/v1/auth/login/:providerID/{start,callback}` 统一配置与接入。
 2. 旧 `gitlab.*` 只在数据库不存在 GitLab 连接时执行一次性导入。导入后通过“代码源”页面维护，兼容期内 YAML 仅作为文档明确的启动回退。
 3. Helm 已不再渲染旧的全局 Prometheus/Grafana values。升级前应按现有安全运维流程记录非敏感连接信息，再通过集群设置/API 为每个目标集群配置连接并重新录入凭据；多集群环境不能自动判断旧全局连接的归属。
 4. 不再新增依赖旧 YAML/Helm 字段的功能；只有在迁移路径完成验证后才删除剩余兼容字段。
@@ -358,9 +357,9 @@ control_plane:
 
 AI 工作台和自动化策略选择 `agentProviderId`，Runner 只执行匹配的 `AgentRun`。Provider 专属命令和工作目录应配置在 Agent 配置文件中，不放入浏览器请求。Hermes Skill 参数来自 `AgentSkillBinding.providerSkillRef`，仅在缺少该值时回退到 `soha` Skill ID。外部 Provider 应通过 `/api/v1/copilot/agent-runs/tool-call` 调用 `soha` 只读工具；该入口会校验 Runner 令牌、单次运行回调令牌和经过权限过滤的 `AgentRun.toolBindings` 快照，再记录 `ToolExecution`。内置 Hermes/CLI 概念验证（POC）会将少量只读上下文预取到 Provider 提示词中，目前可执行的内容包括事件、日志、指标、交付发布、交付构建、执行任务、平台资源快照、Docker 操作与服务上下文、虚拟化操作、告警以及值班（On-Call）路由解析。链路追踪（Trace）路由和查询 DTO 为兼容性保留，但在后续外部 Provider 集成实现前暂不可用。通用外部 `logs.query` 能力当前仅覆盖持久化的集群日志。预取内容和 Provider 可见工具仍受当次运行的工具集选择控制，支持精确适配器 ID（如 `logs.v1`）或数据源类别别名（如 `logs`）。更丰富的 Provider 原生协议或 MCP 客户端工具协议，最终也应收敛并终止于同一个 `soha` 工具调用网关。
 
-## CLI v2 认证策略（待发布组合）
+## CLI v2 认证策略
 
-管理员验证匹配的 Core/Web/CLI 后才启用新会话入口。默认关闭；Key 认证与既有 Web/App 登录独立。
+CLI v2 会话入口默认关闭，通过配置 `auth.cli.enabled: true` 启用；Key 认证与既有 Web/App 登录保持独立。
 
 ```yaml
 auth:

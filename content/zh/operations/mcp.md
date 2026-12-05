@@ -8,7 +8,7 @@ MCP 不会直接放入 HTTP 处理器或 Kubernetes 资源服务内部。`soha` 
 
 - 基础设施层：`internal/infrastructure/mcp`（保留适配器注册表供 Copilot 数据源校验与展示）
 - 治理应用层：`internal/application/aigateway`（统一承载 RBAC、ToolGrant、AccessPolicy 与审批流）
-- API 入口：`GET /api/v1/ai-gateway/capabilities` 与 `/api/v1/ai-gateway/mcp`（旧版静态 `GET /api/v1/mcp/capabilities` 已从 Core 运行时移除，仅在 OpenAPI `0.2.x` 中保留 `deprecated: true` 墓碑）
+- API 入口：`GET /api/v1/ai-gateway/capabilities` 与 `/api/v1/ai-gateway/mcp`（旧版静态 `GET /api/v1/mcp/capabilities` 已从 Core 运行时与 OpenAPI 契约中移除）
 
 ## 注册模型
 

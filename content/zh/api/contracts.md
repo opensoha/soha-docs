@@ -249,8 +249,6 @@ soha/contracts/
 - `GET /api/v1/auth/login-options`
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/refresh`
-- `GET /api/v1/auth/oidc/login`
-- `GET /api/v1/auth/oidc/callback`
 - `POST /api/v1/auth/oidc/exchange`
 - `GET /api/v1/auth/login/:providerID/start`
 - `GET /api/v1/auth/login/:providerID/callback`
@@ -269,6 +267,10 @@ soha/contracts/
 - `POST /api/v1/copilot/agent-runs/callback`
 - `POST /api/v1/copilot/agent-runs/tool-call`
 - `GET /api/v1/copilot/agent-runs`
+- `GET /api/v1/clusters`
+- `POST /api/v1/clusters`
+- `PUT /api/v1/clusters/:clusterID`
+- `DELETE /api/v1/clusters/:clusterID`
 - `GET /api/v1/clusters/capabilities`
 - `GET /api/v1/ai-gateway/capabilities`
 - `POST /api/v1/ai-gateway/plans/validate`
@@ -295,7 +297,6 @@ soha/contracts/
 - `GET /api/v1/ai-gateway/approval-requests/:requestID/timeline`
 - `POST /api/v1/ai-gateway/approval-requests/:requestID/:action`
 - `GET /api/v1/ai-gateway/governance/status`
-- `GET /api/v1/mcp/capabilities`（`deprecated: true` 墓碑；Core 运行时已移除，改用 `GET /api/v1/ai-gateway/capabilities`）
 - `GET /api/v1/plugins/marketplace`
 - `GET /api/v1/plugins/marketplace/:pluginID`
 - `GET /api/v1/plugins/installed`

@@ -367,21 +367,23 @@ soha observe healing-runs retry HEALING_RUN_ID --yes --profile local
 
 ## 登录
 
-> CLI v2 认证正在准备发布。以下新设备码、凭据库和轮换恢复说明适用于包含这些端点的 Core/Web/CLI 版本组合；管理员完成兼容验证后再启用 `auth.cli.enabled`。旧实例请明确选择 `--method legacy-password`，新版 CLI 不会自动回退密码登录。
-
-默认使用浏览器设备授权，第三方登录用户无需设置本地密码：
+Core 启用 `auth.cli.enabled` 后默认使用浏览器设备授权，第三方登录用户无需设置本地密码：
 
 ```bash
 soha login --server http://127.0.0.1:8080 --profile local
 # 远程终端或不自动打开浏览器
 soha login --server https://soha.example.com --profile local --device-code --no-browser
+# 为已注册的 AI 客户端和 Skill 创建受控 AI（gateway_only）设备会话
+soha login --server https://soha.example.com --profile codex --governed-ai --ai-client-id codex --skill-id soha --device-code --no-browser
 ```
 
 打开终端提供的完整地址，在同一个 Soha 实例登录，输入终端显示的六位数字（保留开头的 0）。核对账号、实例、终端、权限和有效期后明确批准或拒绝。仅有六位数字不能查找其他登录请求。链接中的请求句柄具有高熵、不可猜测，位于 fragment；网页在转入第三方登录前移除它，仅在当前标签页短时保留。不要转发登录链接或批准别人发来的终端请求。
 
+设备登录传入 `--governed-ai` 时，服务端会在该 CLI 会话上持久化 `accessMode: "gateway_only"` 并固定绑定指定的 `--ai-client-id` 与 `--skill-id`。此类会话仅允许调用受控 AI Gateway 端点，且不能通过客户端请求头越权或切换绑定身份。
+
 已有 MFA 的账号需要通过已有认证器、Passkey 或恢复码验证。新建认证器不能代替已有因子的验证。请求默认五分钟过期；Ctrl+C 尝试取消。响应丢失时再次运行相同服务器/profile 的登录会续接原请求；需要放弃原请求时使用 `--restart`，并核对个人中心的 CLI 会话。
 
-本地密码是显式兼容路径，受当前账号及实例策略约束：
+在账号与实例策略允许的前提下，本地密码可作为显式登录选项：
 
 ```bash
 soha login --server http://127.0.0.1:8080 --profile local --method password --login admin
@@ -389,17 +391,22 @@ soha login --server http://127.0.0.1:8080 --profile local --method password --lo
 soha login --server http://127.0.0.1:8080 --profile local --method password --login admin --password-stdin
 ```
 
-配置了额外验证的实例会要求设备浏览器登录，不会绕过 SSO/MFA。旧实例使用 `--method legacy-password` 调用原登录接口。
+配置了额外验证的实例会要求设备浏览器登录，不会绕过 SSO/MFA。
 
-Key 登录支持个人访问凭据（PAT）和服务账号令牌：
+Key 登录统一接收个人访问凭据（PAT，`soha_pat_...`）和服务账号令牌（SAT，`soha_sat_...`），支持 `standard` 与 `gateway_only` 两种 `accessMode`：
 
 ```bash
+# 签发绑定 AI 客户端与 Skill 的受控 AI PAT / SAT
+soha token create --name codex --governed-ai --ai-client-id codex --skill-id k8s-sre --profile local
+soha service-account token-create --service-account-id sa_123 --name automation --governed-ai --ai-client-id ci-agent --skill-id delivery-developer --profile local
 # 把 Key 通过秘密管理器或受控管道送入 stdin；不要在命令行中写出 Key
 soha login --server https://soha.example.com --profile local --with-token
 soha whoami --profile local --json
+# 启动本地 MCP 代理时强制要求 gateway_only CLI 会话或 PAT/SAT
+soha mcp --require-governed --profile codex
 ```
 
-Key 导入只验证当前身份并保存原 Key，不创建用户刷新会话。PAT 使用所选权限，服务账号令牌使用服务账号身份；LLM Key 不会自动获得平台管理权限。CI 可注入 `SOHA_SERVER` 和 `SOHA_TOKEN` 进行无 profile、无落盘认证。环境令牌不刷新、不写回配置；退出或删除 profile 不会取消环境变量。
+Key 导入只验证当前身份并保存原 Key，不创建用户刷新会话。PAT（`soha_pat_`）保留所选权限与 `accessMode`，服务账号令牌（`soha_sat_`）保留服务账号身份与 `accessMode`；`gateway_only` 凭据严格限定在服务端持久化的 `governedAI` 绑定与 AI Gateway 端点范围内，LLM Key 也不会自动获得平台管理权限。CI 可注入 `SOHA_SERVER` 和 `SOHA_TOKEN` 进行无 profile、无落盘认证。环境令牌不刷新、不写回配置；退出或删除 profile 不会取消环境变量。
 
 ### 凭据保存与隔离
 

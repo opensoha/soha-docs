@@ -151,7 +151,7 @@ PostgreSQL 18 默认将 `PGDATA` 存放在 `/var/lib/postgresql/18/docker` 下�
 
 ## CLI 会话与重启连续性
 
-新 CLI v2 入口仍需匹配版本组合和管理员启用，见 [认证配置](./configuration.md#cli-v2-认证策略待发布组合)。保留 PostgreSQL、JWT 与凭据加密密钥；正常进程重启不应删除有效会话。先检查 `readyz`、版本、选中的 server/profile 和 `auth status`，再判断是访问过期、刷新被拒绝、环境覆盖还是会话撤销。不要为排查登录清空数据库或重新生成密钥。
+CLI v2 入口需要管理员显式开启（`auth.cli.enabled: true`），见 [认证配置](./configuration.md#cli-v2-认证策略)。保留 PostgreSQL、JWT 与凭据加密密钥；正常进程重启不应删除有效会话。先检查 `readyz`、版本、选中的 server/profile 和 `auth status`，再判断是访问过期、刷新被拒绝、环境覆盖还是会话撤销。不要为排查登录清空数据库或重新生成密钥。
 
 ### 候选 Web 部署在路径前缀下
 

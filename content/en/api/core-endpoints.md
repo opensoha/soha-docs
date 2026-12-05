@@ -120,7 +120,6 @@ These routes are live Core facades over the enabled virtualization and container
 - `GET /api/v1/builds?applicationId=<optional>&limit=50`
 - `POST /api/v1/builds/trigger`
 - `GET /api/v1/workflows?applicationId=<optional>&limit=50`
-- `POST /api/v1/workflows/trigger`
 - `POST /api/v1/workflows/:workflowRunID/approve`
 - `POST /api/v1/workflows/:workflowRunID/reject`
 - `GET /api/v1/releases?applicationId=<optional>&clusterId=<optional>&limit=50`
@@ -129,7 +128,7 @@ These routes are live Core facades over the enabled virtualization and container
 - `GET /api/v1/integrations/gitlab/branches?projectId=<required>&search=<optional>&limit=50`
 - `GET /api/v1/integrations/gitlab/tags?projectId=<required>&search=<optional>&limit=50`
 
-The console creates and confirms `DeliveryPlan` as its canonical delivery write path. Direct build, workflow, and release trigger endpoints remain compatibility APIs.
+The console creates and confirms `DeliveryPlan` as its canonical delivery write path. Direct build and release trigger endpoints remain compatibility APIs.
 
 ## Copilot APIs
 
@@ -337,7 +336,6 @@ The public OpenAPI contract in `../soha/contracts/openapi/soha-api.yaml` current
 - `POST /api/v1/ai-gateway/llm/cohere/v2/rerank`
 - `GET /api/v1/ai-gateway/llm/anthropic/v1/models`
 - `POST /api/v1/ai-gateway/llm/anthropic/v1/messages`
-- `GET /api/v1/mcp/capabilities` (retained as `deprecated: true` in OpenAPI `0.2.x` only; removed from Core runtime in favor of `GET /api/v1/ai-gateway/capabilities`)
 
 ## Marketplace APIs
 
@@ -369,7 +367,7 @@ Planned relay contracts in the same OpenAPI artifact, not routed by the backend 
 
 - Contracted Gateway runtime, token, audit, approval, governance, management console (AI Clients, Tool Grants, Access Policies, Skill Bindings), and MCP capability endpoints are listed above and verified against `../soha/contracts/openapi/soha-api.yaml`.
 - All 14 console governance management endpoints (`/ai-gateway/ai-clients`, `/ai-gateway/tool-grants`, `/ai-gateway/access-policies`, `/ai-gateway/skill-bindings`) are now included in the public OpenAPI artifact with explicit `x-soha-permissions`.
-- Legacy `GET /api/v1/mcp/capabilities` has been removed from the Core runtime and remains only as a `deprecated: true` compatibility tombstone in OpenAPI `0.2.x`; callers must use `GET /api/v1/ai-gateway/capabilities`.
+- Legacy `GET /api/v1/mcp/capabilities` has been removed from both Core runtime and the OpenAPI contract; callers must use `GET /api/v1/ai-gateway/capabilities`.
 
 Current Gateway tool names:
 
@@ -405,7 +403,7 @@ Kubernetes tools are read-only and are routed through the platform resource appl
 
 Personal and service-account token create and rotate responses return the opaque token value once. The database stores only the hash and prefix; callers must keep the returned value in their local CLI/MCP credential store.
 
-AI client, tool-grant, access-policy, and skill-binding endpoints require `ai.gateway.manage`. Tool grants, access policies, and skill bindings support `user`, `service_account`, `role`, and `ai_client` subjects; runtime evaluation combines subject, role, and client records. Deny policies and grants take precedence, allow records form allow-lists, and skill bindings narrow the exposed skill/capability refs without granting new permissions.
+AI client, tool-grant, access-policy, and skill-binding endpoints enforce resource-scoped permissions (`ai.gateway.clients.*`, `ai.gateway.grants.*`, `ai.gateway.policies.*`, and `ai.gateway.skills.*`). Tool grants, access policies, and skill bindings support `user`, `service_account`, `role`, and `ai_client` subjects; runtime evaluation combines subject, role, and client records. Deny policies and grants take precedence, allow records form allow-lists, and skill bindings narrow the exposed skill/capability refs without granting new permissions.
 
 Tool invocations write both the standard audit log and `ai_gateway_audit_logs`. The dedicated AI Gateway row records actor, AI client, skill, tool, risk level, resource scope, request/result, and related IDs without storing full tokens, kubeconfigs, raw logs, or complete tool input.
 

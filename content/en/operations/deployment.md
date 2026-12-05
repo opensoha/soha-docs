@@ -153,7 +153,7 @@ PostgreSQL 18 stores its default `PGDATA` below `/var/lib/postgresql/18/docker`,
 
 ## CLI sessions across restarts
 
-New CLI v2 endpoints require matching versions and administrator opt-in; see [authentication configuration](./configuration.md#cli-v2-authentication-policy-pending-release-combination). Retain PostgreSQL and the JWT and credential-encryption keys. A normal process restart should not delete valid sessions. Check `readyz`, versions, server/profile selection and `auth status` before distinguishing access expiry, rejected refresh, environment overrides or revocation. Do not clear the database or regenerate keys to troubleshoot login.
+CLI v2 endpoints require administrator opt-in (`auth.cli.enabled: true`); see [authentication configuration](./configuration.md#cli-v2-authentication-policy). Retain PostgreSQL and the JWT and credential-encryption keys. A normal process restart should not delete valid sessions. Check `readyz`, versions, server/profile selection and `auth status` before distinguishing access expiry, rejected refresh, environment overrides or revocation. Do not clear the database or regenerate keys to troubleshoot login.
 
 ### Deploying the candidate Web under a path prefix
 

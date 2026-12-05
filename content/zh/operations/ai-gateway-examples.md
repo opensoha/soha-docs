@@ -302,7 +302,7 @@ curl -sS "$SOHA_SERVER/api/v1/ai-gateway/llm/anthropic/v1/messages" \
 
 ## 控制台字段映射
 
-控制台管理页面位于 `/ai-gateway`，与 `soha` 和 MCP 操作的是同一组 Gateway API 对象。`ai.gateway.view` 可查看页面，`ai.gateway.invoke` 可创建个人访问令牌，而管理 AI 客户端、服务账号、工具授权、访问策略、Skill 绑定及审批决策则需要 `ai.gateway.manage` 权限。
+控制台管理页面位于 `/ai-gateway`，与 `soha` 和 MCP 操作的是同一组 Gateway API 对象。`ai.gateway.view` 可查看页面，`ai.gateway.invoke` 可创建个人访问令牌，而管理 AI 客户端、服务账号、工具授权、访问策略、Skill 绑定及审批决策则按资源分别校验权限（`ai.gateway.clients.*`、`ai.gateway.tokens.*`、`ai.gateway.grants.*`、`ai.gateway.policies.*`、`ai.gateway.skills.*`、`ai.gateway.approvals.*`）。
 
 将运维变更需求转化为控制台表单字段时，可参考以下映射关系：
 
@@ -313,7 +313,7 @@ curl -sS "$SOHA_SERVER/api/v1/ai-gateway/llm/anthropic/v1/messages" \
 - **MCP tool grants（MCP 工具授权）** 对应 `mcp_tool_grants`，表单字段包括 `subjectType`、`subjectId`、可选的 `aiClientId`、`toolName`、`effect`、可选的 `riskLevel`、附加 `permissionKeys`、`requiresApproval`，以及业务线、应用、应用环境、环境、集群、命名空间、发布包和执行任务等资源作用域字段。
 - **Access policies（访问策略）** 对应 `ai_access_policies`。控制台覆盖策略基础字段：`name`、`description`、`enabled`、`subjectType`、`subjectId`、可选的 `aiClientId`、`effect`、`toolPatterns`、`skillIds`、`riskLevels`、`approvalMode` 以及上述资源作用域字段；同时提供常用审批路由控件（`approvalPolicyRef`、候选用户/角色/团队、`onCallRef`、`approvalMode=all|any`、`requiredApprovals` 及变更时间窗边界）和常用治理条件控件：`rateLimit`（固定窗口、滑动窗口或 GCRA/令牌桶限流）、每日调用次数/Token/费用 `budget`、支持字段路径/正则表达式/密钥分类器的输入脱敏 `redactionPolicy`，以及支持输出字段路径、正则表达式、密钥分类器、替换文本和保留格式掩码的输出脱敏 `outputRedactionPolicy`。分阶段审批和按工具细分的脱敏 `rules[]` 仍通过 API 配置（见下文策略示例）。
 - **Skill bindings（Skill 绑定）** 对应 `ai_gateway_skill_bindings`，表单字段包括 `subjectType`、`subjectId`、可选的 `aiClientId`、`skillId`、`capabilityRefs` 和 `enabled`。绑定用于收窄指定 Skill 下可见的能力清单，本身不授予业务权限。
-- **Governance（治理状态）** 对应 `GET /api/v1/ai-gateway/governance/status`，时间窗口选择器支持发送 1h、6h、24h、48h 或 7d 对应的 `windowHours` 参数。该页签展示健康状态与检查项、近期调用量、令牌/客户端/审批汇总、策略覆盖率明细、脱敏命中汇总、令牌风险发现、审批队列、高频工具、高频 AI 客户端、高频调用主体、异常发现、文本建议以及结构化的 `recommendationActions`。脱敏命中汇总由 Gateway 审计元数据聚合生成，包含总命中次数、已脱敏审计条数、输入/输出目标分布、匹配方式、分类器、字段路径、策略及高频工具。令牌风险发现可一键筛选个人访问令牌表、筛选服务账号令牌表，或按令牌 ID 预填服务账号令牌吊销表单；脱敏策略/工具行可跳转至对应的策略或审计筛选视图；审批队列、异常发现与治理建议操作可跳转至对应的审批、AI 客户端、策略、工具授权或审计筛选视图。针对覆盖缺口与高风险发现，还可直接打开预填好的访问策略草稿，快速补齐预算、限流、脱敏、资源作用域或审批护栏。策略覆盖率会将启用中的输入 `redactionPolicy`、`outputRedactionPolicy` 及响应/输出脱敏别名统一计入脱敏覆盖。该页签要求 `ai.gateway.manage` 权限，且仅展示脱敏后的汇总信息、请求 ID 和令牌前缀。
+- **Governance（治理状态）** 对应 `GET /api/v1/ai-gateway/governance/status`，时间窗口选择器支持发送 1h、6h、24h、48h 或 7d 对应的 `windowHours` 参数。该页签展示健康状态与检查项、近期调用量、令牌/客户端/审批汇总、策略覆盖率明细、脱敏命中汇总、令牌风险发现、审批队列、高频工具、高频 AI 客户端、高频调用主体、异常发现、文本建议以及结构化的 `recommendationActions`。脱敏命中汇总由 Gateway 审计元数据聚合生成，包含总命中次数、已脱敏审计条数、输入/输出目标分布、匹配方式、分类器、字段路径、策略及高频工具。令牌风险发现可一键筛选个人访问令牌表、筛选服务账号令牌表，或按令牌 ID 预填服务账号令牌吊销表单；脱敏策略/工具行可跳转至对应的策略或审计筛选视图；审批队列、异常发现与治理建议操作可跳转至对应的审批、AI 客户端、策略、工具授权或审计筛选视图。针对覆盖缺口与高风险发现，还可直接打开预填好的访问策略草稿，快速补齐预算、限流、脱敏、资源作用域或审批护栏。策略覆盖率会将启用中的输入 `redactionPolicy`、`outputRedactionPolicy` 及响应/输出脱敏别名统一计入脱敏覆盖。该页签要求 `ai.gateway.view` 权限，且仅展示脱敏后的汇总信息、请求 ID 和令牌前缀。
 - **Approval requests（审批请求）** 对应 `ai_gateway_approval_requests`，筛选项包括 `approvalRequestId`、`status`、`actorId`、`AI client`、`Tool`、`Risk`、`Strategy` 及创建时间范围。列表行展示状态、发起主体、客户端/Skill、工具、风险等级、审批策略、过期时间、摘要和追踪列。展开追踪详情可查看 Gateway 审批单 ID、工作流运行链接、应用、应用环境、执行任务、发布包、审批意见、资源作用域、脱敏后的工具输入、关联 ID 及输出结果。批准、驳回和取消操作均支持填写备注说明。
 - **Audit（审计日志）** 对应 `ai_gateway_audit_logs`，筛选项包括 `actorId`、`AI client`、`Tool`、`Risk`、`Result` 及创建时间范围。展开行仅显示资源作用域、请求 ID 和来源 IP；原始工具输入、令牌明文、`kubeconfig`、环境变量及原始日志正文均不会暴露。
 

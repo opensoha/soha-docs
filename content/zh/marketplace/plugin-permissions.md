@@ -10,9 +10,10 @@
 plugin.view
 plugin.install
 plugin.upgrade
-plugin.manage
+plugin.lifecycle
+plugin.configure
 plugin.configure_secrets
-plugin.publish
+plugin.remove
 ```
 
 `plugin.view` 允许查看市场和已安装插件。安装、启用、停用、升级、移除和 secret 配置应分别受更高权限控制。

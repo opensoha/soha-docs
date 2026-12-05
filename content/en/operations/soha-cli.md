@@ -739,3 +739,18 @@ soha diagnose --profile local --tool k8s.pods.logs --ai-client-id codex-local --
 soha completion bash
 soha completion zsh
 ```
+
+Bash and Zsh completion scripts recurse across arbitrary subcommand depths (for example `soha network-access vpn profiles`, `soha ai mesh inquiries`, and `soha k8s tls-certs list`).
+
+## High- and Mid-Frequency Operations Parity and Scope Boundary
+
+Current candidate builds add the following high- and mid-frequency operational subcommands while preserving standalone `GOWORK=off` compilation:
+
+- **Kubernetes overview, TLS certificates, and FinOps**: `soha k8s overview`, `soha k8s tls-certs list|retry|secret-cert`, `soha k8s finops`.
+- **Network access (VPN, onboarding, response, proxy instances, and infrastructure)**: `soha network-access vpn|onboarding|response|proxy-instances`, plus site, gateway, and RADIUS pool management via `soha network-access sites|gateways|radius-pools` (`radius-pools control` requires a JSON request body; see [Network Access Workbench Operations](./network-access.md)).
+- **Workspace App Hosting governance**: `soha host settings|approvals|suspend|unsuspend|transfer|logs|runtime-usage|portal` (see [Workspace App Hosting](./app-hosting.md)).
+- **Delivery runtime inspection, templates, and template updates**: `soha delivery applications environments|runtime-summary|pods|service-directory`, `soha delivery template-updates`, and versioned templates via `soha delivery build-templates|deployment-templates` (`publish` requires `--expected-revision <N>` or a JSON body).
+- **Read-only access inspection**: `soha access users|roles|teams|policies|permissions|snapshot` (strictly read-only `GET`).
+- **On-call schedules and routing**: `soha observe oncall schedules|rotations|escalation-policies|assignment-rules|current|resolve|tasks` (`resolve` supports all 11 routing filters; `tasks` bounds `--limit` to `1..200`).
+- **Backups, Portal Inbox, and Heya Assistant Mesh**: `soha backup`, `soha portal inbox|onboarding`, and `soha ai mesh assets|profile|inquiries|delegations|inheritance` (see [Encrypted Backups & Portal Inbox](./backup-and-portal-inbox.md) and [Heya Assistant Mesh & 3D Space Map](./assistant-mesh-and-space-map.md)).
+- **Explicit non-CLI boundary**: 3D Space Map (`/space`) is a Web-only interactive 3D workspace and is intentionally outside `soha-cli` scope.

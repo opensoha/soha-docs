@@ -282,6 +282,20 @@ The public OpenAPI contract in `../soha/contracts/openapi/soha-api.yaml` current
 - `POST /api/v1/ai-gateway/approval-requests/:requestID/reject`
 - `POST /api/v1/ai-gateway/approval-requests/:requestID/cancel`
 - `GET /api/v1/ai-gateway/governance/status`
+- `GET /api/v1/ai-gateway/ai-clients`
+- `POST /api/v1/ai-gateway/ai-clients`
+- `PUT /api/v1/ai-gateway/ai-clients/:clientID`
+- `GET /api/v1/ai-gateway/tool-grants`
+- `POST /api/v1/ai-gateway/tool-grants`
+- `DELETE /api/v1/ai-gateway/tool-grants/:grantID`
+- `GET /api/v1/ai-gateway/access-policies`
+- `POST /api/v1/ai-gateway/access-policies`
+- `PUT /api/v1/ai-gateway/access-policies/:policyID`
+- `DELETE /api/v1/ai-gateway/access-policies/:policyID`
+- `GET /api/v1/ai-gateway/skill-bindings`
+- `POST /api/v1/ai-gateway/skill-bindings`
+- `PUT /api/v1/ai-gateway/skill-bindings/:bindingID`
+- `DELETE /api/v1/ai-gateway/skill-bindings/:bindingID`
 - `GET /api/v1/ai-gateway/relay/upstreams`
 - `POST /api/v1/ai-gateway/relay/upstreams`
 - `PUT /api/v1/ai-gateway/relay/upstreams/:upstreamID`
@@ -323,7 +337,7 @@ The public OpenAPI contract in `../soha/contracts/openapi/soha-api.yaml` current
 - `POST /api/v1/ai-gateway/llm/cohere/v2/rerank`
 - `GET /api/v1/ai-gateway/llm/anthropic/v1/models`
 - `POST /api/v1/ai-gateway/llm/anthropic/v1/messages`
-- `GET /api/v1/mcp/capabilities`
+- `GET /api/v1/mcp/capabilities` (retained as `deprecated: true` in OpenAPI `0.2.x` only; removed from Core runtime in favor of `GET /api/v1/ai-gateway/capabilities`)
 
 ## Marketplace APIs
 
@@ -353,23 +367,9 @@ Planned relay contracts in the same OpenAPI artifact, not routed by the backend 
 
 ### Public OpenAPI contract status
 
-- Contracted Gateway runtime, token, audit, approval, governance, and MCP capability endpoints are listed above and are checked against `../soha/contracts/openapi/soha-api.yaml`.
-- Pending contracts addition: the console management endpoints below are implemented by the core/web Gateway workbench, but are not yet included in the public OpenAPI artifact.
-
-- `GET /api/v1/ai-gateway/ai-clients`
-- `POST /api/v1/ai-gateway/ai-clients`
-- `PUT /api/v1/ai-gateway/ai-clients/:clientID`
-- `GET /api/v1/ai-gateway/tool-grants`
-- `POST /api/v1/ai-gateway/tool-grants`
-- `DELETE /api/v1/ai-gateway/tool-grants/:grantID`
-- `GET /api/v1/ai-gateway/access-policies`
-- `POST /api/v1/ai-gateway/access-policies`
-- `PUT /api/v1/ai-gateway/access-policies/:policyID`
-- `DELETE /api/v1/ai-gateway/access-policies/:policyID`
-- `GET /api/v1/ai-gateway/skill-bindings`
-- `POST /api/v1/ai-gateway/skill-bindings`
-- `PUT /api/v1/ai-gateway/skill-bindings/:bindingID`
-- `DELETE /api/v1/ai-gateway/skill-bindings/:bindingID`
+- Contracted Gateway runtime, token, audit, approval, governance, management console (AI Clients, Tool Grants, Access Policies, Skill Bindings), and MCP capability endpoints are listed above and verified against `../soha/contracts/openapi/soha-api.yaml`.
+- All 14 console governance management endpoints (`/ai-gateway/ai-clients`, `/ai-gateway/tool-grants`, `/ai-gateway/access-policies`, `/ai-gateway/skill-bindings`) are now included in the public OpenAPI artifact with explicit `x-soha-permissions`.
+- Legacy `GET /api/v1/mcp/capabilities` has been removed from the Core runtime and remains only as a `deprecated: true` compatibility tombstone in OpenAPI `0.2.x`; callers must use `GET /api/v1/ai-gateway/capabilities`.
 
 Current Gateway tool names:
 

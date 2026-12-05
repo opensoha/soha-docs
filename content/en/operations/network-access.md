@@ -109,3 +109,12 @@ Software tests do not replace these gates:
 - Physical-network bypass prevention for every `tunnel_required` resource.
 
 Do not mark hardware compatibility or bypass closure complete until those checks pass.
+
+## VPN Profiles, Endpoint Onboarding/Response, and Managed Proxy Instances
+
+- **Supported proxy engines**: Only `mihomo` and `external` proxy engines are supported. Built-in `sing-box` and `v2ray` engines are retired and rejected on creation.
+- **High-frequency CLI surface**:
+  - VPN: `soha network-access vpn dashboard|profiles|policies|sessions`.
+  - Endpoint onboarding and response: `soha network-access onboarding ...` and `soha network-access response ...`.
+  - Managed proxy instances and active connections: `soha network-access proxy-instances list|get|connections`.
+- **AI Gateway / MCP (Skill: `network-access-operator`)**: Exposes 7 read-only diagnostic tools (`network_access.vpn.dashboard.read`, `network_access.vpn.profiles.list`, `network_access.vpn.selection_policies.list`, `network_access.endpoint_onboarding.requests.list`, `network_access.endpoint_response.events.list`, `network_access.proxy_instances.list`, `network_access.proxy_connections.list`). Session revocation, onboarding approval, quarantine restoration, and connection termination stay on explicit operator-confirmed mutation flows.

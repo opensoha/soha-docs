@@ -730,3 +730,18 @@ soha diagnose --profile local --tool k8s.pods.logs --ai-client-id codex-local --
 soha completion bash
 soha completion zsh
 ```
+
+Bash 与 Zsh 补全脚本已支持任意多级子命令递归补全（如 `soha network-access vpn profiles`、`soha ai mesh inquiries`、`soha k8s tls-certs list`）。
+
+## 高频与中频运维命令补齐与范围边界
+
+当前候选版本已补齐以下高频与中频运维子命令，且在 `GOWORK=off` 声明依赖模式下可直接编译运行：
+
+- **Kubernetes 进阶只读/受控运维**：`soha k8s overview`、`soha k8s tls-certs list|retry|secret-cert`、`soha k8s finops`。
+- **网络访问（VPN / 终端入网 / 联动 / 代理与基础设施）**：`soha network-access vpn|onboarding|response|proxy-instances`，以及站点、网关与 RADIUS 池管理 `soha network-access sites|gateways|radius-pools`（其中 `radius-pools control` 强制提供 JSON 请求体，详见[网络访问工作台运维指南](./network-access.md)）。
+- **Workspace App Hosting 治理**：`soha host settings|approvals|suspend|unsuspend|transfer|logs|runtime-usage|portal`（详见[工作区应用托管](./app-hosting.md)）。
+- **持续交付只读、模板管理与模板更新**：`soha delivery applications environments|runtime-summary|pods|service-directory`、`soha delivery template-updates`，以及版本化构建/部署模板 `soha delivery build-templates|deployment-templates`（`publish` 强制指定 `--expected-revision <N>` 或 JSON 输入）。
+- **只读访问控制查询（Access）**：`soha access users|roles|teams|policies|permissions|snapshot`（严格只读 `GET`，不暴露越权写操作）。
+- **值班排班与解析（On-Call）**：`soha observe oncall schedules|rotations|escalation-policies|assignment-rules|current|resolve|tasks`（`resolve` 支持 11 项路由查询条件，`tasks` 限制 `limit` 为 `1..200`）。
+- **控制面备份、门户待办与助手互联**：`soha backup`、`soha portal inbox|onboarding`、`soha ai mesh assets|profile|inquiries|delegations|inheritance`（详见[加密备份与门户待办](./backup-and-portal-inbox.md)与[Heya 助手互联与空间工作台](./assistant-mesh-and-space-map.md)）。
+- **非 CLI 目标说明**：3D 空间工作台（`/space`）为 Web 专属三维可视化能力，不纳入 `soha-cli` 命令范围。

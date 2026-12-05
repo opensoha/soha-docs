@@ -280,6 +280,20 @@ KubeVirt 虚拟化当前要求直连 Kubernetes 客户端，明确不支持 Agen
 - `POST /api/v1/ai-gateway/approval-requests/:requestID/reject`
 - `POST /api/v1/ai-gateway/approval-requests/:requestID/cancel`
 - `GET /api/v1/ai-gateway/governance/status`
+- `GET /api/v1/ai-gateway/ai-clients`
+- `POST /api/v1/ai-gateway/ai-clients`
+- `PUT /api/v1/ai-gateway/ai-clients/:clientID`
+- `GET /api/v1/ai-gateway/tool-grants`
+- `POST /api/v1/ai-gateway/tool-grants`
+- `DELETE /api/v1/ai-gateway/tool-grants/:grantID`
+- `GET /api/v1/ai-gateway/access-policies`
+- `POST /api/v1/ai-gateway/access-policies`
+- `PUT /api/v1/ai-gateway/access-policies/:policyID`
+- `DELETE /api/v1/ai-gateway/access-policies/:policyID`
+- `GET /api/v1/ai-gateway/skill-bindings`
+- `POST /api/v1/ai-gateway/skill-bindings`
+- `PUT /api/v1/ai-gateway/skill-bindings/:bindingID`
+- `DELETE /api/v1/ai-gateway/skill-bindings/:bindingID`
 - `GET /api/v1/ai-gateway/relay/upstreams`
 - `POST /api/v1/ai-gateway/relay/upstreams`
 - `PUT /api/v1/ai-gateway/relay/upstreams/:upstreamID`
@@ -321,7 +335,7 @@ KubeVirt 虚拟化当前要求直连 Kubernetes 客户端，明确不支持 Agen
 - `POST /api/v1/ai-gateway/llm/cohere/v2/rerank`
 - `GET /api/v1/ai-gateway/llm/anthropic/v1/models`
 - `POST /api/v1/ai-gateway/llm/anthropic/v1/messages`
-- `GET /api/v1/mcp/capabilities`
+- `GET /api/v1/mcp/capabilities`（OpenAPI `0.2.x` 中保留为 `deprecated: true` 兼容墓碑；Core 运行时已移除，统一改用 `GET /api/v1/ai-gateway/capabilities`）
 
 ## 插件市场接口
 
@@ -351,23 +365,9 @@ KubeVirt 虚拟化当前要求直连 Kubernetes 客户端，明确不支持 Agen
 
 ### 公开契约状态（Public OpenAPI contract status）
 
-- 已纳入公开契约的 Gateway 运行时、令牌、审计、审批、治理与 MCP 能力端点均已列于上方，并由测试脚本自动核对 `../soha/contracts/openapi/soha-api.yaml`。
-- 待纳入契约（Pending contracts addition — not yet included in the public OpenAPI artifact）：以下控制台管理端点已在 Core 与 Web 的 Gateway 工作台中实现，但尚未写入公开 OpenAPI 契约工件：
-
-- `GET /api/v1/ai-gateway/ai-clients`
-- `POST /api/v1/ai-gateway/ai-clients`
-- `PUT /api/v1/ai-gateway/ai-clients/:clientID`
-- `GET /api/v1/ai-gateway/tool-grants`
-- `POST /api/v1/ai-gateway/tool-grants`
-- `DELETE /api/v1/ai-gateway/tool-grants/:grantID`
-- `GET /api/v1/ai-gateway/access-policies`
-- `POST /api/v1/ai-gateway/access-policies`
-- `PUT /api/v1/ai-gateway/access-policies/:policyID`
-- `DELETE /api/v1/ai-gateway/access-policies/:policyID`
-- `GET /api/v1/ai-gateway/skill-bindings`
-- `POST /api/v1/ai-gateway/skill-bindings`
-- `PUT /api/v1/ai-gateway/skill-bindings/:bindingID`
-- `DELETE /api/v1/ai-gateway/skill-bindings/:bindingID`
+- 已纳入公开契约的 Gateway 运行时、令牌、审计、审批、治理、管理控制台（AI Clients / Tool Grants / Access Policies / Skill Bindings）与 MCP 能力端点均已列于上方，并由测试脚本自动核对 `../soha/contracts/openapi/soha-api.yaml`。
+- 14 个控制台治理管理端点（`/ai-gateway/ai-clients`、`/ai-gateway/tool-grants`、`/ai-gateway/access-policies`、`/ai-gateway/skill-bindings`）已全部并入公开 OpenAPI 契约工件，受保护操作均已声明 `x-soha-permissions`。
+- 历史遗留端点 `GET /api/v1/mcp/capabilities` 已从 Core 运行时移除，在 `0.2.x` OpenAPI 契约中仅保留 `deprecated: true` 墓碑声明，所有客户端统一使用 `GET /api/v1/ai-gateway/capabilities`。
 
 当前内置 Gateway 工具名称清单：
 

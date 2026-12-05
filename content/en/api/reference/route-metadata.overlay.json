@@ -411,22 +411,20 @@
     {
       "method": "GET",
       "path": "/api/v1/mcp/capabilities",
-      "status": "implemented",
+      "status": "deprecated",
+      "deprecation": "Removed from Soha Core runtime in favor of GET /api/v1/ai-gateway/capabilities; retained only as a compatibility tombstone in OpenAPI 0.2.x.",
       "permissions": [
-        "authenticated Gateway or MCP caller context",
-        "permission-filtered capability visibility"
+        "deprecated tombstone (use GET /api/v1/ai-gateway/capabilities)"
       ],
       "scopes": [
-        "MCP adapter catalog",
-        "caller principal",
-        "optional AI client, source, and skill context"
+        "deprecated legacy MCP capability discovery"
       ],
-      "audit": "Returns MCP-facing capability metadata for the caller without mutating state; downstream tool/resource/prompt calls perform their own Gateway audit and authorization checks.",
+      "audit": "Removed from Soha Core runtime; callers must migrate to GET /api/v1/ai-gateway/capabilities where permission filtering and Gateway audit apply.",
       "examples": [
         {
-          "label": "HTTP request",
+          "label": "Replacement HTTP request",
           "kind": "http",
-          "value": "GET /api/v1/mcp/capabilities"
+          "value": "GET /api/v1/ai-gateway/capabilities"
         }
       ]
     },

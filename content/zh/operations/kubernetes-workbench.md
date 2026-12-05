@@ -85,3 +85,10 @@ OpenAPI 使用方应直接使用生成的 Go 或 TypeScript SDK。Codex 等 MCP 
 8. 公开 Kubernetes 操作具有稳定 OpenAPI operation ID 和生成 SDK 类型，内部与 stream-only 路由保持明确分类。
 
 在私有 Prometheus 和任意自定义资源场景下，不应宣称 Agent 完全对等。公开结构化只读面已经契约化；敏感读取、流式接口和变更能力仍有意收窄，不能根据页面可见性推断可调用能力。
+
+## 概览遥测、TLS 证书生命周期与只读 FinOps
+
+- **概览遥测与只读 FinOps**：提供集群概览遥测（`soha k8s overview`）与只读工作负载成本/资源效率视图（`soha k8s finops` / MCP 工具 `k8s.workloads.finops.read`），所有指标按当前集群连接模式和权限边界实时查询，不伪造离线成本数据。
+- **TLS 证书生命周期（`network.tls-lifecycle.v1`）**：
+  - 支持列举 cert-manager 证书与签发状态（`soha k8s tls-certs list` / `k8s.tls_certificates.list`）及解析 Secret 公钥证书元数据（`soha k8s tls-certs secret-cert` / `k8s.secrets.certificate.read`，不返回私钥明文）。
+  - 证书重试（`soha k8s tls-certs retry` / `k8s.tls_certificates.retry`）需 `platform.network.certificates.retry` 与 `platform.configuration.secrets.view`，在 Agent 模式下还需显式动作白名单与集群 `certificates/status` RBAC，MCP 通道默认要求审批确认。

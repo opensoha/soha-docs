@@ -109,3 +109,12 @@ soha tool call network_access.sessions.list --profile local --input-json '{}' --
 - 公司物理网络对 `tunnel_required` 资源的旁路阻断验证。
 
 这些项目通过前，不应把实体网络兼容性或旁路关闭标记为完成。
+
+## VPN 连接方案、终端入网/联动与受管代理实例
+
+- **受管代理引擎边界**：当前仅支持 `mihomo` 与 `external` 两种代理引擎；内置 `sing-box` 与 `v2ray` 引擎已退役，新建代理实例时会被服务端拒绝。
+- **高频运维 CLI 入口**：
+  - VPN：`soha network-access vpn dashboard|profiles|policies|sessions`；
+  - 终端入网与终端联动：`soha network-access onboarding ...`、`soha network-access response ...`；
+  - 代理实例与活动连接：`soha network-access proxy-instances list|get|connections`。
+- **AI Gateway / MCP（Skill：`network-access-operator`）**：提供 7 个只读排查工具（`network_access.vpn.dashboard.read`、`network_access.vpn.profiles.list`、`network_access.vpn.selection_policies.list`、`network_access.endpoint_onboarding.requests.list`、`network_access.endpoint_response.events.list`、`network_access.proxy_instances.list`、`network_access.proxy_connections.list`），会话吊销、审批决策与连接关闭保留在显式人工确认流程中。

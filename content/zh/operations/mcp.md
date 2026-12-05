@@ -6,9 +6,9 @@ MCP 不会直接放入 HTTP 处理器或 Kubernetes 资源服务内部。`soha` 
 
 ## 当前扩展点
 
-- 基础设施层：`internal/infrastructure/mcp`
-- 应用门面层：`internal/application/integration`
-- API 入口：`GET /api/v1/mcp/capabilities`
+- 基础设施层：`internal/infrastructure/mcp`（保留适配器注册表供 Copilot 数据源校验与展示）
+- 治理应用层：`internal/application/aigateway`（统一承载 RBAC、ToolGrant、AccessPolicy 与审批流）
+- API 入口：`GET /api/v1/ai-gateway/capabilities` 与 `/api/v1/ai-gateway/mcp`（旧版静态 `GET /api/v1/mcp/capabilities` 已从 Core 运行时移除，仅在 OpenAPI `0.2.x` 中保留 `deprecated: true` 墓碑）
 
 ## 注册模型
 
@@ -37,6 +37,8 @@ MCP 不会直接放入 HTTP 处理器或 Kubernetes 资源服务内部。`soha` 
 
 ## AI Gateway 运行时 MCP 能力面与官方 Skills
 
-- **运行时能力规模**：AI Gateway MCP 当前注册 198 个运行时工具与 28 个官方 Skill，覆盖 Kubernetes（含 TLS 证书与只读 FinOps）、Delivery、Docker、Virtualization、Network Access（VPN/终端入网与联动/受管代理）、Workspace App Hosting（发布与治理）、签名插件管理（`plugin-administration`）、控制面加密备份（`platform-backup-operator`）、门户待办与 Heya Assistant Mesh。
+- **运行时能力规模与角色化编排（候选 Skills `0.1.5` / 能力目录 `0.1.2`）**：AI Gateway MCP 当前注册 198 个 `stable-runtime` 运行时工具（外加 2 个预留命名空间，活跃目录已清空过期 `baseline-approved` 规划项）、28 个官方 Skill、9 个角色化 MCP Preset 与 9 个 Agent Profile，覆盖 Kubernetes（含 TLS 证书与只读 FinOps）、Delivery、Docker、Virtualization、Network Access（VPN/终端入网与联动/受管代理）、Workspace App Hosting（发布与治理）、签名插件管理（`plugin-administration`）、控制面加密备份（`platform-backup-operator`）、门户待办与 Heya Assistant Mesh。
+- **内置 MCP Presets（9）**：`k8s-readonly`、`cloud-governance`、`local-runtime-diagnosis`、`local-environment-provisioning`、`network-access-readonly`、`platform-readonly-governance`、`platform-ops`、`delivery-engineer`、`ai-knowledge-ops`。
+- **内置 Agent Profiles（9）**：`k8s-sre-readonly`、`cloud-governance-admin`、`local-agent-runtime`、`local-environment-provisioner`、`network-access-readonly`、`platform-readonly-governance`、`platform-ops-operator`、`delivery-engineer`、`ai-knowledge-ops`。
 - **权限与审批门禁**：所有运行时工具与官方 Skill 均绑定 `contracts/auth/permission-catalog.json` 中的活跃（`active`）可分配权限键；插件安装/启停/升级/回滚、App Hosting 审批/停用恢复、控制面备份创建、TLS 证书重试及各类运行取消操作均默认启用 `requiresApproval: true`。
 - **范围边界**：3D 空间工作台（`/space`）明确为 Web 专属可视化工作台，不暴露 MCP 工具。

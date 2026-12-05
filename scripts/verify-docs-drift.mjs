@@ -791,7 +791,7 @@ async function verifyGatewayEndpointStatus() {
   )
   const apiCore = await read('api/core-endpoints.md')
 
-  const pendingManagementEndpoints = [
+  const gatewayManagementEndpoints = [
     'GET /api/v1/ai-gateway/ai-clients',
     'POST /api/v1/ai-gateway/ai-clients',
     'PUT /api/v1/ai-gateway/ai-clients/:clientID',
@@ -808,20 +808,18 @@ async function verifyGatewayEndpointStatus() {
     'DELETE /api/v1/ai-gateway/skill-bindings/:bindingID',
   ]
 
-  const nowContracted = pendingManagementEndpoints.filter((endpoint) => contracted.has(endpoint))
-  if (nowContracted.length > 0) {
+  const missingFromOpenAPI = gatewayManagementEndpoints.filter((endpoint) => !contracted.has(endpoint))
+  if (missingFromOpenAPI.length > 0) {
     throw new Error(
-      `AI Gateway management endpoints moved into OpenAPI; update docs status sections:\n${nowContracted
+      `AI Gateway management endpoints missing from OpenAPI:\n${missingFromOpenAPI
         .map((item) => `- ${item}`)
         .join('\n')}`,
     )
   }
 
-  requireIncludes('AI Gateway pending OpenAPI status', apiCore, [
+  requireIncludes('AI Gateway contracted OpenAPI status', apiCore, [
     'Public OpenAPI contract status',
-    'Pending contracts addition',
-    'not yet included in the public OpenAPI artifact',
-    ...pendingManagementEndpoints,
+    ...gatewayManagementEndpoints,
   ])
 }
 

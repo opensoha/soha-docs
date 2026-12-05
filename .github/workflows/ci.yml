@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: opensoha/soha
-          ref: e33935a4b4a95b9d697b3a7424e4dd2476891b07 # Main commit with plugin slots and sandbox session contracts
+          ref: 05ca633aac7c44baf965efd4661c3c464fdb1730 # Task148 candidate contracts (feat/platform-alignment-and-ops-parity); repin to main after merge
           path: soha
           sparse-checkout: contracts
       - uses: actions/setup-node@v6

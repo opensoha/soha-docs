@@ -13,6 +13,7 @@ Heya Assistant Mesh 支持组织内部成员沉淀可复用的经验卡与接待
   - **经验卡资产（Assets）**：结构化沉淀内部运维、交付与业务排障经验，按可见范围检索与复用反馈；
   - **接待资料（Profile）与问询（Inquiries）**：支持跨成员向授权助手发起只读咨询并记录完整审计链路；
   - **委派（Delegations）与交接（Inheritance）**：控制多端任务委派及资产继承（交接管理需 `access.users.inherit-heya-assets`）。
+- **策略委托共享 MCP 能力（候选版本）**：助手共享 MCP 能力资产不再局限于硬编码单工具，可通过 `toolName` 从 12 项只读 AI Gateway 白名单工具中按需选择，并由服务端强制执行精确非通配符 `ToolGrant` 授权、只读风险校验、`RequiresApproval` 零绕过与结构化输出脱敏。
 - **CLI 与 MCP 入口**：
   - CLI：`soha ai mesh assets|profile|inquiries|delegations|inheritance`；
   - AI Gateway / MCP：`assistant_mesh.assets.list`、`assistant_mesh.inquiries.list`、`assistant_mesh.inquiries.get`、`assistant_mesh.delegations.list`（所需权限：`ai.gateway.invoke` + `observe.ai.chat`）。

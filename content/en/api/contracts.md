@@ -293,7 +293,7 @@ This list mirrors `../soha/contracts/openapi/soha-api.yaml`. Paths use the docs 
 - `GET /api/v1/ai-gateway/approval-requests/:requestID/timeline`
 - `POST /api/v1/ai-gateway/approval-requests/:requestID/:action`
 - `GET /api/v1/ai-gateway/governance/status`
-- `GET /api/v1/mcp/capabilities`
+- `GET /api/v1/mcp/capabilities` (`deprecated: true` tombstone; removed from Core runtime in favor of `GET /api/v1/ai-gateway/capabilities`)
 - `GET /api/v1/plugins/marketplace`
 - `GET /api/v1/plugins/marketplace/:pluginID`
 - `GET /api/v1/plugins/installed`

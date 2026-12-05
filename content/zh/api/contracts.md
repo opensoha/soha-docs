@@ -295,7 +295,7 @@ soha/contracts/
 - `GET /api/v1/ai-gateway/approval-requests/:requestID/timeline`
 - `POST /api/v1/ai-gateway/approval-requests/:requestID/:action`
 - `GET /api/v1/ai-gateway/governance/status`
-- `GET /api/v1/mcp/capabilities`
+- `GET /api/v1/mcp/capabilities`（`deprecated: true` 墓碑；Core 运行时已移除，改用 `GET /api/v1/ai-gateway/capabilities`）
 - `GET /api/v1/plugins/marketplace`
 - `GET /api/v1/plugins/marketplace/:pluginID`
 - `GET /api/v1/plugins/installed`

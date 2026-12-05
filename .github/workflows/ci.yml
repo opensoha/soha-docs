@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: opensoha/soha
-          ref: b2362802d7982765ef9437f2ee33446897dee978 # Task148 candidate contracts (feat/platform-alignment-and-ops-parity); repin to main after merge
+          ref: 3cf344d260044ebc00d61f28f5bbb9628b569088 # Main commit with Task148 platform alignment, B3 MCP/Skills, and B4 OpenAPI contracts
           path: soha
           sparse-checkout: contracts
       - uses: actions/setup-node@v6

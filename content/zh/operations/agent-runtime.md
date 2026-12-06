@@ -2,7 +2,7 @@
 
 ## dsh 与 Hindsight 部署说明
 
-Core `v0.1.13` 默认关闭 `dsh_runtime` 与 `hindsight`（Core `v0.1.12` 及更早版本使用旧内置运行时）。部署并启用 dsh、Hindsight 或运行配置前，请核对配套的 Core（如 `ghcr.io/opensoha/soha:v0.1.13`，已内嵌同提交 Web）、Contracts `v0.2.0` 与 dsh 运行时镜像（`ghcr.io/opensoha/soha-dsh:v0.2.0`，随 `agent/v0.2.0` 发布）。Kubernetes 安装使用 [Soha Helm 仓库](https://github.com/opensoha/soha-helm) 中匹配的 Chart（面向 Core `v0.1.13` / Agent `v0.2.0` 的新版 Chart 发布前，请核对 Chart 的 `appVersion`）。
+Core `v0.1.13` 及以上版本默认关闭 `dsh_runtime` 与 `hindsight`（Core `v0.1.12` 及更早版本使用旧内置运行时）。部署并启用 dsh、Hindsight 或运行配置前，请核对配套的 Core（如 `ghcr.io/opensoha/soha:v0.1.16`，已内嵌同提交 Web）、Contracts `v0.2.5` 与 dsh 运行时镜像（`ghcr.io/opensoha/soha-dsh:v0.2.0`，随 `agent/v0.2.0` 发布）。Kubernetes 安装使用 [Soha Helm 仓库](https://github.com/opensoha/soha-helm) 中匹配的 Chart（面向 Core `v0.1.16` / Agent `v0.2.0` 的新版 Chart 发布前，请核对 Chart 的 `appVersion`）。
 
 构建 dsh 镜像依赖包含 `agent/dsh-runtime.schema.json` 的 Contracts `v0.2.0` 或更高兼容版本；旧版 Contracts `v0.1.29` 及更早版本不包含该 schema。
 

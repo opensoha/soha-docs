@@ -30,9 +30,13 @@ The `soha` core repository must not import this source tree. By default, `soha` 
 
 `next.config.mjs` reads these build-time variables:
 
-- `DOCS_SITE_URL`: published origin. Default: `https://docs.opensoha.com`
+- `MAIN_SITE_URL`: OpenSoha main website origin. Default: `https://opensoha.com`
+- `DOCS_SITE_URL`: published docs origin. Default: `https://docs.opensoha.com`
+- `DEMO_SITE_URL`: public live demo origin. Default: `https://demo.opensoha.com`
 - `DOCS_BASE_URL`: published path prefix. Default: `/`
 - `DOCS_SHOW_LAST_UPDATE_TIME`: retained as a workflow variable for release compatibility; Nextra does not currently render it.
+
+Public OpenSoha domains remain split by role: `https://opensoha.com` for the main website (with apex and `www.opensoha.com` canonicalized), `https://docs.opensoha.com` for documentation, and `https://demo.opensoha.com` for the hosted live demo.
 
 For `https://docs.opensoha.com/`, use:
 
@@ -83,7 +87,7 @@ The release publishing path is a host-managed Next.js deployment, not GitHub Pag
 - Use the `soha-docs` repository root (`.` in Vercel).
 - Use `npm run build` as the build command.
 - Leave the output directory empty or automatic so the host detects Next.js.
-- Add `docs.opensoha.com` to the Vercel project's production domains and set the CNAME it provides in Cloudflare using DNS only.
+- Add both the main website domain `opensoha.com` (ensuring apex and `www.opensoha.com` resolve cleanly with canonical redirect) and the docs production domain `docs.opensoha.com` to the Vercel project, configuring DNS-only records in Cloudflare.
 - Do not add `public/CNAME` or `.github/workflows/publish.yml`; those are GitHub Pages-specific artifacts.
 - The CI workflow checks out the pinned `opensoha/soha` Root revision next to `soha-docs`; contracts inputs are read from `../soha/contracts`.
 - Verification before deploy: `npm ci`, `npm run typecheck`, `npm test`, and `npm run build`.

@@ -6,7 +6,15 @@ import styles from './marketing.module.css'
 
 type CopyState = 'idle' | 'copied' | 'failed'
 
-export function CopyCommandButton({ command, labels }: { command: string, labels: { copy: string, copied: string, failed: string } }) {
+export function CopyCommandButton({
+  command,
+  labels,
+  compact = false,
+}: {
+  command: string
+  labels: { copy: string; copied: string; failed: string }
+  compact?: boolean
+}) {
   const [state, setState] = useState<CopyState>('idle')
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
@@ -24,8 +32,13 @@ export function CopyCommandButton({ command, labels }: { command: string, labels
 
   const label = state === 'copied' ? labels.copied : state === 'failed' ? labels.failed : labels.copy
   return (
-    <button type="button" className={styles.copyButton} data-state={state} onClick={copy}>
-      {state === 'copied' ? <CheckIcon /> : <CopyIcon />}
+    <button
+      type="button"
+      className={`${styles.copyButton} ${compact ? styles.copyButtonCompact : ''}`}
+      data-state={state}
+      onClick={copy}
+    >
+      {state === 'copied' ? <CheckIcon width="14" height="14" /> : <CopyIcon width="14" height="14" />}
       <span aria-live="polite">{label}</span>
     </button>
   )

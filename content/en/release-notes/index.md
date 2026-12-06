@@ -55,4 +55,4 @@ The six former standalone component repositories are archived as read-only histo
 
 ## Generated API Reference Path
 
-Both handwritten API pages and the generated index at [`/docs/api/reference/generated/`](../api/reference.md) are checked against the pinned Root `../soha/contracts` source (`contracts/v0.2.0`). Run `npm run api:reference:generate` after contract updates and verify parity in CI with `npm run api:reference:check` and the contract consistency suite.
+Both handwritten API pages and the generated index at [`/docs/api/reference/generated/`](../api/reference.md) are checked against the pinned Root `../soha/contracts` source (`contracts/v0.2.5`). Run `npm run api:reference:generate` after contract updates and verify parity in CI with `npm run api:reference:check` and the contract consistency suite.

@@ -55,4 +55,4 @@ OpenSoha 的 release notes 是发布闭环的一部分。每个对外版本组�
 
 ## 生成式 API Reference 路径
 
-手写 API 说明与生成的 [`/docs/api/reference/generated/`](../api/reference.md) 索引均对照固定提交的主仓 `../soha/contracts`（当前固定 `contracts/v0.2.0`）进行校验。契约变更后通过 `npm run api:reference:generate` 更新双语生成索引，并由 CI 执行 `npm run api:reference:check` 与契约一致性门禁。
+手写 API 说明与生成的 [`/docs/api/reference/generated/`](../api/reference.md) 索引均对照固定提交的主仓 `../soha/contracts`（当前固定 `contracts/v0.2.5`）进行校验。契约变更后通过 `npm run api:reference:generate` 更新双语生成索引，并由 CI 执行 `npm run api:reference:check` 与契约一致性门禁。

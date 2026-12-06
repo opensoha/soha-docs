@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import 'nextra-theme-docs/style.css'
 import '../global.css'
 import { defaultLocale, htmlLang, isLocale, locales, siteDescription } from '../i18n'
+import { homeFontClassName } from '../marketing/fonts'
 
 type LayoutProps = {
   children: ReactNode
@@ -41,7 +42,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   }
 
   return (
-    <html lang={htmlLang(locale)} dir="ltr" suppressHydrationWarning>
+    <html lang={htmlLang(locale)} dir="ltr" className={homeFontClassName} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   )

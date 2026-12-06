@@ -6,16 +6,16 @@ The Core image embeds the Web console and serves it alongside the API. PostgreSQ
 
 Recommended delivery boundaries:
 
-- **Docker Compose**: local development and single-host trials; follow [First Deploy](../tutorials/first-deploy.md) for Core `v0.1.13` rather than treating Compose as the primary production orchestrator.
+- **Docker Compose**: local development and single-host trials; follow [First Deploy](../tutorials/first-deploy.md) for Core `v0.1.16` rather than treating Compose as the primary production orchestrator.
 - **Standalone `docker run`**: single-container host deployment when an external PostgreSQL server is already reachable.
 - **Helm (primary Kubernetes path)**: the [Soha Helm repository](https://github.com/opensoha/soha-helm) publishes `soha`, `soha-agent`, `soha-operator`, and compatible `soha-hermes-agent` charts (check each published chart's `appVersion` before upgrading).
 - **Raw Kubernetes / Kustomize**: lightweight manifest customization entrypoint under `deploy/deployment.yaml` and `deploy/kustomization.yaml`.
 - **Native Linux archive**: self-contained tarball bundling the binary, SQL migrations, and configuration template.
-- **Image roles**: Core uses `ghcr.io/opensoha/soha`; Agent and runtime workloads use `ghcr.io/opensoha/soha-agent`, `ghcr.io/opensoha/soha-dsh`, and Buildpacks variants; the CLI tool image `ghcr.io/opensoha/soha-cli` is an artifact for multi-stage builds and operational containers (for example, `COPY --from=ghcr.io/opensoha/soha-cli:v0.2.1 /usr/local/bin/soha /usr/local/bin/soha`), not a long-running workload.
+- **Image roles**: Core uses `ghcr.io/opensoha/soha`; Agent and runtime workloads use `ghcr.io/opensoha/soha-agent`, `ghcr.io/opensoha/soha-dsh`, and Buildpacks variants; the CLI tool image `ghcr.io/opensoha/soha-cli` is an artifact for multi-stage builds and operational containers (for example, `COPY --from=ghcr.io/opensoha/soha-cli:v0.2.2 /usr/local/bin/soha /usr/local/bin/soha`), not a long-running workload.
 
 Keep the manifest or chart and the image versions aligned when you upgrade. Replace the initial credentials and all four public system keys before exposing the installation; see [Configuration](./configuration.md).
 
-Core `v0.1.13` ships with `dsh_runtime` and `hindsight` disabled by default. Enabling new Chat and Heya requires deploying the matching `ghcr.io/opensoha/soha-dsh:v0.2.0` service and completing the setup in [Agent Runtime](./agent-runtime.md) (Core `v0.1.12` and earlier used the legacy built-in runtime).
+Core `v0.1.13` and newer ship with `dsh_runtime` and `hindsight` disabled by default. Enabling new Chat and Heya requires deploying the matching `ghcr.io/opensoha/soha-dsh:v0.2.0` service and completing the setup in [Agent Runtime](./agent-runtime.md) (Core `v0.1.12` and earlier used the legacy built-in runtime).
 
 ## Standalone Docker Container (External PostgreSQL)
 
@@ -32,7 +32,7 @@ docker run -d \
   --add-host host.docker.internal:host-gateway \
   -e SOHA_DATABASE_HOST=host.docker.internal \
   --env-file "${SOHA_DOCKER_ENV_FILE:?set the path to a private environment file}" \
-  ghcr.io/opensoha/soha:v0.1.13
+  ghcr.io/opensoha/soha:v0.1.16
 ```
 
 Soha does not require a `SecretStore` volume, secret bundle, or single-writer lease. Multiple API replicas may connect to the same PostgreSQL database behind a load balancer when they share identical configuration and system keys.
@@ -64,7 +64,7 @@ Without Helm, customize and apply the raw Kustomize baseline under `deploy/`:
 
 ```bash
 cd deploy
-kustomize edit set image ghcr.io/opensoha/soha=ghcr.io/opensoha/soha:v0.1.13
+kustomize edit set image ghcr.io/opensoha/soha=ghcr.io/opensoha/soha:v0.1.16
 cd ..
 kubectl apply -k deploy
 ```
@@ -82,7 +82,8 @@ Use Docker with BuildKit, Compose, Make and the Node version declared in Web CI.
 Run from the `soha` checkout:
 
 ```bash
-npm ci
+corepack enable
+pnpm install --frozen-lockfile
 make deploy-image
 docker compose -f deploy/docker-compose.yaml up -d --no-build --wait soha
 ```
@@ -123,7 +124,7 @@ Operator `v0.1.1` uses the public multi-architecture image `ghcr.io/opensoha/soh
 The released Compose file retains a separate Hermes runner profile for explicitly configured Hermes workloads. `soha-hermes-agent` stopped publishing new images after `v0.1.12`, while existing `v0.1.12` and earlier images remain available for compatible integrations. The command below assumes the Core Compose stack from [First Deploy](../tutorials/first-deploy.md) and the same secret configuration used to start it.
 
 ```bash
-SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.13 \
+SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.16 \
 SOHA_HERMES_IMAGE=ghcr.io/opensoha/soha-hermes-agent:v0.1.12 \
 SOHA_HERMES_BIND=127.0.0.1 \
   docker compose -f deploy/docker-compose.yaml --profile hermes up -d --no-build hermes-agent-runner

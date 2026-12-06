@@ -19,32 +19,30 @@ web/src/
   routes/
     index.tsx
     meta.ts
+    registry.ts
   features/
     access/
-      access-pages.tsx
+    announcements/
+    app-hosting/
     auth/
-      auth-api.ts
-      login-page.tsx
-      oidc-callback-page.tsx
+    companion/
+    compute/
     copilot/
-      chat-page.tsx
     delivery/
-      delivery-pages.tsx
+    docker/
     docs/
-      docs-page.tsx
+    identity/
+    modules/
+    network-access/
     observability/
-      monitoring-pages.tsx
     platform/
-      cluster-detail-page.tsx
-      clusters-page.tsx
-      extensions-pages.tsx
-      network-storage-pages.tsx
-      overview-page.tsx
-      workloads-pages.tsx
+    plugins/
+    provider-portal/
+    secrets/
     settings/
-      settings-pages.tsx
+    space-map/
     system/
-      system-pages.tsx
+    virtualization/
   services/
     api-client.ts
   stores/

@@ -1,8 +1,9 @@
 # Soha Docs
 
 This repository owns the Nextra documentation and website source for OpenSoha.
-The published site acts as the public project introduction, self-hosted
-documentation entry, and API/contracts reference entry.
+The published site powers the public homepage (`https://opensoha.com`), the
+documentation portal (`https://docs.opensoha.com`), and links directly to the
+hosted demo environment (`https://demo.opensoha.com`).
 
 The `soha` core repository must not import this source tree. Product links
 should point to the published docs URL, and local development can proxy `/docs/`

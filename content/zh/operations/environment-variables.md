@@ -64,7 +64,9 @@ CLI 与教程示例使用以下客户端环境变量：
 
 `soha-docs` 拥有独立的构建期环境变量配置：
 
+- `MAIN_SITE_URL`：OpenSoha 官网主站源地址，默认值为 `https://opensoha.com`
 - `DOCS_SITE_URL`：已发布站点的源地址，默认值为 `https://docs.opensoha.com`
+- `DEMO_SITE_URL`：公开演示环境地址，默认值为 `https://demo.opensoha.com`
 - `DOCS_BASE_URL`：已发布站点的路径前缀，默认值为 `/`
 - `DOCS_SHOW_LAST_UPDATE_TIME`：为兼容文档发布工作流保留，当前 Nextra 暂不渲染该字段
 

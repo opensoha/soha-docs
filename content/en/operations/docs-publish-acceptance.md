@@ -11,7 +11,9 @@ This document tracks the acceptance status of external publishing switches for `
 
 | Item | Release Target | Acceptance Status |
 | --- | --- | --- |
+| Main website origin | `https://opensoha.com` (canonical redirect from `www.opensoha.com`) | Configured as default in `next.config.mjs`; `www.opensoha.com` is reachable while apex `opensoha.com` DNS/TLS binding remains pending |
 | Published origin | `https://docs.opensoha.com` | Configured as default in `next.config.mjs` |
+| Live Demo origin | `https://demo.opensoha.com` | Live (`opensoha` / `opensoha`) |
 | Base URL | `/` | Configured as default in `next.config.mjs` |
 | i18n routing | `/zh`, `/zh/docs/...`, `/en`, `/en/docs/...` | Migrated to the official `nextra/locales` i18n proxy |
 | Vercel project | repository root (`.`), build `npm run build` | Pending verification by a repository administrator in Vercel project settings |

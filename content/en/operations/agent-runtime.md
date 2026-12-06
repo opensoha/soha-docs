@@ -2,7 +2,7 @@
 
 ## dsh and Hindsight deployment
 
-Core `v0.1.13` ships with `dsh_runtime` and `hindsight` disabled by default (Core `v0.1.12` and earlier used the legacy built-in runtime). Before deploying dsh, Hindsight, or runtime profiles, verify a matching combination of Core (`ghcr.io/opensoha/soha:v0.1.13` with its same-commit embedded Web), Contracts `v0.2.0`, and the dsh runtime image (`ghcr.io/opensoha/soha-dsh:v0.2.0`, published with `agent/v0.2.0`). For Kubernetes, use a compatible chart from the [Soha Helm repository](https://github.com/opensoha/soha-helm) (check each published chart's `appVersion` until chart updates targeting Core `v0.1.13` and Agent `v0.2.0` are published).
+Core `v0.1.13` and newer ship with `dsh_runtime` and `hindsight` disabled by default (Core `v0.1.12` and earlier used the legacy built-in runtime). Before deploying dsh, Hindsight, or runtime profiles, verify a matching combination of Core (`ghcr.io/opensoha/soha:v0.1.16` with its same-commit embedded Web), Contracts `v0.2.5`, and the dsh runtime image (`ghcr.io/opensoha/soha-dsh:v0.2.0`, published with `agent/v0.2.0`). For Kubernetes, use a compatible chart from the [Soha Helm repository](https://github.com/opensoha/soha-helm) (check each published chart's `appVersion` until chart updates targeting Core `v0.1.16` and Agent `v0.2.0` are published).
 
 Building the dsh image from source requires Contracts `v0.2.0` or a newer compatible release containing `agent/dsh-runtime.schema.json` (absent from Contracts `v0.1.29` and earlier).
 

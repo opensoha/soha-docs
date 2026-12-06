@@ -6,16 +6,16 @@ Core 镜像同时提供 API 和内嵌的 Web 控制台，应用数据存放在 P
 
 推荐交付边界：
 
-- **Docker Compose**：面向本机开发与单机试跑，按 [第一次部署](../tutorials/first-deploy.md) 启动 Core `v0.1.13`，不作为生产编排主路径。
+- **Docker Compose**：面向本机开发与单机试跑，按 [第一次部署](../tutorials/first-deploy.md) 启动 Core `v0.1.16`，不作为生产编排主路径。
 - **单容器 `docker run`**：外部 PostgreSQL 已可达、且不使用 Compose 的主机部署。
 - **Helm（Kubernetes 主推荐路径）**：由 [Soha Helm 仓库](https://github.com/opensoha/soha-helm) 发布 `soha`、`soha-agent`、`soha-operator` 和兼容的 `soha-hermes-agent` Chart（面向新版 Core 发布更新前，请核对已发布 Chart 的 `appVersion`）。
 - **原生 Kubernetes / Kustomize**：基于 `deploy/deployment.yaml` 与 `deploy/kustomization.yaml` 的轻量原生清单定制入口。
 - **原生 Linux 安装包**：提供二进制、迁移 SQL 与配置模板的离线归档包。
-- **镜像分工**：Core 使用 `ghcr.io/opensoha/soha`；Agent 与运行时使用 `ghcr.io/opensoha/soha-agent`、`ghcr.io/opensoha/soha-dsh` 及 Buildpacks 变体；CLI 工具镜像 `ghcr.io/opensoha/soha-cli` 仅用于多阶段构建与运维容器（如 `COPY --from=ghcr.io/opensoha/soha-cli:v0.2.1 /usr/local/bin/soha /usr/local/bin/soha`），不作为常驻工作负载部署。
+- **镜像分工**：Core 使用 `ghcr.io/opensoha/soha`；Agent 与运行时使用 `ghcr.io/opensoha/soha-agent`、`ghcr.io/opensoha/soha-dsh` 及 Buildpacks 变体；CLI 工具镜像 `ghcr.io/opensoha/soha-cli` 仅用于多阶段构建与运维容器（如 `COPY --from=ghcr.io/opensoha/soha-cli:v0.2.2 /usr/local/bin/soha /usr/local/bin/soha`），不作为常驻工作负载部署。
 
 升级时一并核对清单或 Chart 与镜像版本。开放外部访问前请更换初始凭据和四项公开默认系统密钥，详见 [配置指南](./configuration.md)。
 
-Core `v0.1.13` 默认关闭 `dsh_runtime` 与 `hindsight`；如需启用新 Chat 和 Heya，需额外部署匹配的 `ghcr.io/opensoha/soha-dsh:v0.2.0` 并按 [Agent Runtime](./agent-runtime.md) 完成配置与切换（Core `v0.1.12` 及更早版本使用旧内置运行时）。
+Core `v0.1.13` 及以上版本默认关闭 `dsh_runtime` 与 `hindsight`；如需启用新 Chat 和 Heya，需额外部署匹配的 `ghcr.io/opensoha/soha-dsh:v0.2.0` 并按 [Agent Runtime](./agent-runtime.md) 完成配置与切换（Core `v0.1.12` 及更早版本使用旧内置运行时）。
 
 ## 单容器 Docker 部署（外部 PostgreSQL）
 
@@ -32,7 +32,7 @@ docker run -d \
   --add-host host.docker.internal:host-gateway \
   -e SOHA_DATABASE_HOST=host.docker.internal \
   --env-file "${SOHA_DOCKER_ENV_FILE:?set the path to a private environment file}" \
-  ghcr.io/opensoha/soha:v0.1.13
+  ghcr.io/opensoha/soha:v0.1.16
 ```
 
 Soha 启动不依赖 `SecretStore` 卷、secret bundle 或单写锁；多个 API 副本只要共享相同的配置和系统密钥，即可同时连接同一 PostgreSQL 实例并通过负载均衡对外提供服务。
@@ -64,7 +64,7 @@ Identity Outpost 可从 `soha/agent` 部署，也可使用 `soha-agent` Chart �
 
 ```bash
 cd deploy
-kustomize edit set image ghcr.io/opensoha/soha=ghcr.io/opensoha/soha:v0.1.13
+kustomize edit set image ghcr.io/opensoha/soha=ghcr.io/opensoha/soha:v0.1.16
 cd ..
 kubectl apply -k deploy
 ```
@@ -80,7 +80,8 @@ kubectl apply -k deploy
 准备支持 BuildKit 的 Docker、Compose、Make 和 Web CI 声明的 Node 版本。检出匹配版本的 Root `soha` 仓库；Core、Web（`web/`）和 Contracts（`contracts/`）都位于同一源码树中。按 tag 发布时使用对应版本的 Web 产物。在 `soha` 仓库执行以下命令。
 
 ```bash
-npm ci
+corepack enable
+pnpm install --frozen-lockfile
 make deploy-image
 docker compose -f deploy/docker-compose.yaml up -d --no-build --wait soha
 ```
@@ -121,7 +122,7 @@ Operator `v0.1.1` 默认使用公开的多架构镜像 `ghcr.io/opensoha/soha-op
 发布版 Compose 为显式选择 Hermes 的工作负载保留独立 Runner profile。`soha-hermes-agent` 在 `v0.1.12` 之后已停止发布新镜像，既有 `v0.1.12` 及更早镜像继续保留供兼容集成使用。下列命令沿用 [第一次部署](../tutorials/first-deploy.md) 的 Core Compose 项目及其密钥配置。
 
 ```bash
-SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.13 \
+SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.16 \
 SOHA_HERMES_IMAGE=ghcr.io/opensoha/soha-hermes-agent:v0.1.12 \
 SOHA_HERMES_BIND=127.0.0.1 \
   docker compose -f deploy/docker-compose.yaml --profile hermes up -d --no-build hermes-agent-runner

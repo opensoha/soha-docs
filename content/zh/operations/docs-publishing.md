@@ -30,9 +30,13 @@ npm run serve
 
 `next.config.mjs` 在构建期读取以下环境变量：
 
-- `DOCS_SITE_URL`：已发布站点的源地址，默认值为 `https://docs.opensoha.com`
+- `MAIN_SITE_URL`：OpenSoha 官网主站源地址，默认值为 `https://opensoha.com`
+- `DOCS_SITE_URL`：文档站源地址，默认值为 `https://docs.opensoha.com`
+- `DEMO_SITE_URL`：公开演示环境地址，默认值为 `https://demo.opensoha.com`
 - `DOCS_BASE_URL`：已发布站点的路径前缀，默认值为 `/`
 - `DOCS_SHOW_LAST_UPDATE_TIME`：为兼容发布工作流保留的变量，当前 Nextra 暂不渲染该字段
+
+OpenSoha 公开域名按职责拆分：官网主站使用 `https://opensoha.com`（裸域与 `www.opensoha.com` 保持规范跳转），文档站使用 `https://docs.opensoha.com`，演示环境使用 `https://demo.opensoha.com`。
 
 发布至 `https://docs.opensoha.com/` 时执行：
 
@@ -70,7 +74,7 @@ npm run screenshots:check
 - 使用 `soha-docs` 仓库根目录（Vercel 中为 `.`）。
 - 将构建命令设为 `npm run build`。
 - 输出目录保持留空或自动模式，由托管平台自动识别 Next.js 产物。
-- 在 Vercel 项目中添加生产域名 `docs.opensoha.com`，并在 Cloudflare 用「仅 DNS」模式添加 Vercel 提供的 CNAME 记录。
+- 在 Vercel 项目中同时配置官网主站域名 `opensoha.com`（确保裸域与 `www.opensoha.com` 均可访问并做规范跳转）与文档站生产域名 `docs.opensoha.com`，并在 Cloudflare 用「仅 DNS」模式配置对应记录。
 - 不要添加 `public/CNAME` 或 `.github/workflows/publish.yml`，二者均为 GitHub Pages 专用产物。
 - CI 工作流会在 `soha-docs` 同级检出固定版本的 `opensoha/soha` 主仓，并从 `../soha/contracts` 读取契约输入。
 - 部署前验证命令依次为：`npm ci`、`npm run typecheck`、`npm test` 和 `npm run build`。

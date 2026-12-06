@@ -8,12 +8,15 @@ Kubernetes 是当前支持的运行环境之一。Soha 也覆盖虚拟化、Dock
 
 Soha 的交付以开源、自托管、私有化部署为主。开源发行版可以脱离托管服务独立运行；数据库和可选运行时的前置条件以部署文档为准。
 
-## 命名约定
+## 命名与公开入口约定
 
 - OpenSoha：开源组织和社区名。
 - Soha：产品名。
 - `soha`：开源 core 仓库名，也是 CLI 命令。
 - `opensoha`：GitHub 组织名。
+- `https://opensoha.com`：OpenSoha 官网主站。
+- `https://docs.opensoha.com`：公开文档与 API 参考站点。
+- `https://demo.opensoha.com`：公开演示环境（演示账号 `opensoha` / `opensoha`）。
 
 ## 开源发行版
 

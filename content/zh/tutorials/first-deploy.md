@@ -5,7 +5,7 @@ description: 启动第一个自托管 Soha 控制平面，并验证 health、rea
 
 # 第一次部署
 
-使用已发布的 Core 镜像启动本机 Soha 控制平面。镜像同时提供 API 和内嵌的 Web 控制台。源码构建和 Kubernetes 安装见 [部署指南](../operations/deployment.md)。
+使用已发布的 Core 镜像启动本机 Soha 控制平面。镜像同时提供 API 和内嵌的 Web 控制台。若希望在本地部署前先快速浏览真实控制台，可直接访问公开演示环境 [demo.opensoha.com](https://demo.opensoha.com/)（演示账号 `opensoha` / `opensoha`）。源码构建和 Kubernetes 安装见 [部署指南](../operations/deployment.md)。
 
 ## 前置条件
 
@@ -14,9 +14,9 @@ description: 启动第一个自托管 Soha 控制平面，并验证 health、rea
 ## 启动 Stack
 
 ```bash
-git clone --branch v0.1.13 --depth 1 https://github.com/opensoha/soha.git
+git clone --branch v0.1.16 --depth 1 https://github.com/opensoha/soha.git
 cd soha
-SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.13 \
+SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.16 \
   docker compose -f deploy/docker-compose.yaml up -d --no-build --wait soha
 ```
 

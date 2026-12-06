@@ -64,7 +64,9 @@ For a prefixed production deployment, configure request and cookie-path rewrites
 
 `soha-docs` has its own build-time configuration.
 
+- `MAIN_SITE_URL`: OpenSoha main website origin, default `https://opensoha.com`
 - `DOCS_SITE_URL`: published site origin, default `https://docs.opensoha.com`
+- `DEMO_SITE_URL`: public live demo origin, default `https://demo.opensoha.com`
 - `DOCS_BASE_URL`: published path prefix, default `/`
 - `DOCS_SHOW_LAST_UPDATE_TIME`: retained for docs workflow compatibility; Nextra does not currently render it
 

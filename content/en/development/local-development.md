@@ -25,14 +25,17 @@ JWT, runner, webhook, and credential encryption all use `soha-123456789012345678
 
 ## Initialize Local Development Dependencies
 
+Requirements: Go `1.27.4+`, Node.js `22.23.4`, `pnpm@10.33.2` (via Corepack), and PostgreSQL `18.4` with `pgvector` `0.8.5`.
+
 ```bash
-npm ci
+corepack enable
+pnpm install --frozen-lockfile
 make init
 ```
 
 Run the Make commands from the Root `soha` checkout.
 
-`npm ci` installs the Node dependencies from the Root lockfile. `make init` checks Go module hygiene against the same-checkout SDK and initializes the selected database mode. `DEV_DB_MODE` defaults to `external`, so initialization uses the database configured in `configs/config.yaml` without starting a local database. To start the Compose PostgreSQL service instead, run `make DEV_DB_MODE=local init`.
+`pnpm install --frozen-lockfile` installs workspace dependencies for `contracts/`, `web/`, `connectors/`, `cli/npm/cli/`, and `plugin-sdk/ui/` from the Root `pnpm-lock.yaml`. `make init` checks Go module hygiene against the same-checkout SDK and initializes the selected database mode. `DEV_DB_MODE` defaults to `external`, so initialization uses the database configured in `configs/config.yaml` without starting a local database. To start the Compose PostgreSQL service instead, run `make DEV_DB_MODE=local init`.
 
 ## Start Backend and Frontend
 
@@ -63,7 +66,7 @@ npm install
 npm run dev
 ```
 
-`soha-docs` is a standalone Next.js/Nextra site. Official i18n routes use `/zh`, `/zh/docs/...`, `/en`, and `/en/docs/...`; unprefixed `/` and `/docs/...` requests redirect through the `nextra/locales` proxy based on `NEXT_LOCALE` or browser language preferences. When publishing to `https://docs.opensoha.com/`, set `DOCS_BASE_URL` to match the target deployment path.
+`soha-docs` is a standalone Next.js/Nextra site powering both the OpenSoha website (`https://opensoha.com`) and the documentation subdomain (`https://docs.opensoha.com`). Official i18n routes use `/zh`, `/zh/docs/...`, `/en`, and `/en/docs/...`; unprefixed `/` and `/docs/...` requests redirect through the `nextra/locales` proxy based on `NEXT_LOCALE` or browser language preferences. When publishing to `https://docs.opensoha.com/`, set `DOCS_BASE_URL` to match the target deployment path.
 
 ## Historical MVP Runtime Notes
 

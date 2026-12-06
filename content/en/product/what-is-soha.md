@@ -8,12 +8,15 @@ Kubernetes is one supported runtime. Soha also covers virtualization, Docker, id
 
 Soha focuses on open-source, self-hosted, and private deployment. The open-source distribution runs independently of a hosted service; database and optional runtime prerequisites remain documented in the deployment guides.
 
-## Naming Conventions
+## Naming And Public Entry Points
 
 - OpenSoha: The open-source organization and community name.
 - Soha: The product name.
 - `soha`: The open-source core repository name, also the CLI command.
 - `opensoha`: The GitHub organization name.
+- `https://opensoha.com`: Official OpenSoha main website.
+- `https://docs.opensoha.com`: Public documentation and API reference site.
+- `https://demo.opensoha.com`: Public live demo environment (`opensoha` / `opensoha`).
 
 ## Open Source Distribution
 

@@ -16,15 +16,15 @@ soha mcp
 
 ## 安装、npx 与本地构建
 
-`@opensoha/cli` 是原生 Go CLI 的轻量 npm 启动器，由主仓 `opensoha/soha` 的 `cli/v*` 发布工作流构建并签名发布（当前已验证版本为 `0.2.1`；`cli/v0.2.0` 仅发布了原生归档与容器镜像，未发布 npm 包）。启动器从对应 GitHub Release 下载与平台匹配的原生二进制，核对 `checksums.txt` 后按版本缓存。交互式安装使用 `@latest`，CI 应固定精确版本：
+`@opensoha/cli` 是原生 Go CLI 的轻量 npm 启动器，由主仓 `opensoha/soha` 的 `cli/v*` 发布工作流构建并签名发布（当前已验证版本为 `0.2.2`；`cli/v0.2.0` 仅发布了原生归档与容器镜像，未发布 npm 包）。启动器从对应 GitHub Release 下载与平台匹配的原生二进制，核对 `checksums.txt` 后按版本缓存。交互式安装使用 `@latest`，CI 应固定精确版本：
 
 ```bash
 npx -y @opensoha/cli@latest mcp
 npx -y @opensoha/cli@latest setup --client codex --mode both
-npx -y @opensoha/cli@0.2.1 version --json
+npx -y @opensoha/cli@0.2.2 version --json
 ```
 
-也可以直接从主仓 [CLI Release](https://github.com/opensoha/soha/releases/tag/cli%2Fv0.2.1) 下载并校验平台归档，或使用 Go 子模块安装：`go install github.com/opensoha/soha/cli/cmd/soha@v0.2.1`（历史 `v0.1.x` 原独立仓库归档退役后，旧仓库 URL 与旧 Go 导入路径可能停止解析）。`setup` 会把已校验的缓存二进制路径写入 MCP 配置，因此 Agent 每次启动 MCP 时不需要重新走 npm 下载。升级时重新执行最新的 `setup`。开发环境也可以从 Root `soha/cli` 源码构建并把二进制放入 `PATH`：
+也可以直接从主仓 [CLI Release](https://github.com/opensoha/soha/releases/tag/cli%2Fv0.2.2) 下载并校验平台归档，或使用 Go 子模块安装：`go install github.com/opensoha/soha/cli/cmd/soha@v0.2.2`（历史 `v0.1.x` 原独立仓库归档退役后，旧仓库 URL 与旧 Go 导入路径可能停止解析）。`setup` 会把已校验的缓存二进制路径写入 MCP 配置，因此 Agent 每次启动 MCP 时不需要重新走 npm 下载。升级时重新执行最新的 `setup`。开发环境也可以从 Root `soha/cli` 源码构建并把二进制放入 `PATH`：
 
 ```bash
 cd ../soha/cli

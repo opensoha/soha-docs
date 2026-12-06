@@ -9,6 +9,8 @@ This page tracks release-facing documentation changes that have landed in curren
 
 ## Unreleased
 
+- Aligned split public domains (`opensoha.com` main website, `docs.opensoha.com` documentation site, `demo.opensoha.com` live demo), upgraded the dark-first interactive homepage, and added Live Demo links across docs navigation and guides.
+- Synced Core `v0.1.16`, Contracts `v0.2.5`, CLI `v0.2.2`, published Helm chart index versions (`soha` `0.1.12`, `soha-agent` `0.2.8`), `pnpm` workspace build commands, and the 9-workbench product information architecture and frontend structure references.
 - Aligned release notes, deployment examples, and retired legacy-repository notices with consolidated `opensoha/soha` releases (Contracts `0.2.0`, Core `v0.1.13`, CLI `v0.2.1`, Agent `v0.2.0`, Skills `v0.1.4`, Connectors `v0.1.1`) and Operator `v0.1.1`.
 - Pointed edit and feedback links to `opensoha/soha-docs` and localized theme chrome, metadata descriptions, and document `lang` synchronization across `zh` and `en`.
 - Switched docs publishing notes and acceptance records to standard Next.js hosting with official Nextra i18n routes.

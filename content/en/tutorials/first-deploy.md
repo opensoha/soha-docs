@@ -5,7 +5,7 @@ description: Bring up the first self-hosted Soha control plane and verify health
 
 # First Deploy
 
-Start a local Soha control plane with the published Core image. The image serves the API and its embedded Web console. For building from source or installing on Kubernetes, see [Deployment](../operations/deployment.md).
+Start a local Soha control plane with the published Core image. The image serves the API and its embedded Web console. To preview the console before deploying locally, open the public live demo at [demo.opensoha.com](https://demo.opensoha.com/) (`opensoha` / `opensoha`). For building from source or installing on Kubernetes, see [Deployment](../operations/deployment.md).
 
 ## Prerequisites
 
@@ -14,9 +14,9 @@ Install Docker with the Compose plugin. Run the commands below from the director
 ## Start The Stack
 
 ```bash
-git clone --branch v0.1.13 --depth 1 https://github.com/opensoha/soha.git
+git clone --branch v0.1.16 --depth 1 https://github.com/opensoha/soha.git
 cd soha
-SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.13 \
+SOHA_IMAGE=ghcr.io/opensoha/soha:v0.1.16 \
   docker compose -f deploy/docker-compose.yaml up -d --no-build --wait soha
 ```
 

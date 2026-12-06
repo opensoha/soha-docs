@@ -11,7 +11,9 @@ description: 记录 soha-docs 外部发布开关、Next.js 托管配置和首次
 
 | 项目 | Release 目标值 | 验收状态 |
 | --- | --- | --- |
+| Main website origin | `https://opensoha.com`（`www.opensoha.com` 规范跳转） | 已写入 `next.config.mjs` 默认值；当前 `www.opensoha.com` 可访问，裸域 `opensoha.com` 待补齐 DNS/SSL 绑定 |
 | Published origin | `https://docs.opensoha.com` | 已写入 `next.config.mjs` 默认值 |
+| Live Demo origin | `https://demo.opensoha.com` | 已上线（演示账号 `opensoha` / `opensoha`） |
 | Base URL | `/` | 已写入 `next.config.mjs` 默认值 |
 | i18n routing | `/zh`, `/zh/docs/...`, `/en`, `/en/docs/...` | 已切换到 `nextra/locales` 官方 i18n 代理 |
 | Vercel project | 仓库根目录（`.`），构建命令为 `npm run build` | 待仓库管理员在 Vercel 项目设置中确认 |

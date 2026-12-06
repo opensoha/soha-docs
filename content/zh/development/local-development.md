@@ -25,14 +25,17 @@ JWT、运行器、Webhook 与凭据加密密钥默认均使用 `soha-12345678901
 
 ## 初始化本地开发依赖
 
+环境要求：Go `1.27.4+`、Node.js `22.23.4`、`pnpm@10.33.2`（通过 Corepack 启用），以及 PostgreSQL `18.4`（含 `pgvector` 0.8.5）。
+
 ```bash
-npm ci
+corepack enable
+pnpm install --frozen-lockfile
 make init
 ```
 
 以下 `make` 命令均在主仓 `soha` 根目录下执行。
 
-`npm ci` 根据根锁文件安装前端与工具链 Node 依赖。`make init` 会针对同一源码树中的 SDK 检查 Go 模块依赖整洁度，并按所选数据库模式完成初始化。`DEV_DB_MODE` 默认为 `external`，因此初始化流程会直接连接 `configs/config.yaml` 中配置的外部数据库，不会自动拉起本地数据库容器；如需启动 Docker Compose PostgreSQL 服务，请运行 `make DEV_DB_MODE=local init`。
+`pnpm install --frozen-lockfile` 根据根 `pnpm-lock.yaml` 安装 `contracts/`、`web/`、`connectors/`、`cli/npm/cli/` 与 `plugin-sdk/ui/` 的 Node 依赖。`make init` 会针对同一源码树中的 SDK 检查 Go 模块依赖整洁度，并按所选数据库模式完成初始化。`DEV_DB_MODE` 默认为 `external`，因此初始化流程会直接连接 `configs/config.yaml` 中配置的外部数据库，不会自动拉起本地数据库容器；如需启动 Docker Compose PostgreSQL 服务，请运行 `make DEV_DB_MODE=local init`。
 
 ## 启动后端与前端
 
@@ -63,7 +66,7 @@ npm install
 npm run dev
 ```
 
-`soha-docs` 是独立的 Next.js 与 Nextra 文档站点。官方多语言路由使用 `/zh`、`/zh/docs/...`、`/en` 和 `/en/docs/...`；不带语言前缀的 `/` 与 `/docs/...` 会通过 `nextra/locales` 代理根据 `NEXT_LOCALE` Cookie 或浏览器语言偏好跳转。发布到 `https://docs.opensoha.com/` 时应按实际挂载路径配置 `DOCS_BASE_URL`。
+`soha-docs` 是独立的 Next.js 与 Nextra 文档站点，同时承载官网主站（`https://opensoha.com`）与公开文档站（`https://docs.opensoha.com`）。官方多语言路由使用 `/zh`、`/zh/docs/...`、`/en` 和 `/en/docs/...`；不带语言前缀的 `/` 与 `/docs/...` 会通过 `nextra/locales` 代理根据 `NEXT_LOCALE` Cookie 或浏览器语言偏好跳转。发布到 `https://docs.opensoha.com/` 时应按实际挂载路径配置 `DOCS_BASE_URL`。
 
 ## 历史 MVP 运行背景
 

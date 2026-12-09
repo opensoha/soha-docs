@@ -26,11 +26,11 @@ Soha 应用交付工作台面向研发、测试、发布与平台运维团队，
 | 工作流中心 | `/workflows` | 动态交付工作流定义、DAG 编排、自动触发与批次运行 |
 | 测试中心 | `/delivery/testing` | 三视图一等测试平台：`测试计划` / `执行记录` / `质量门禁` |
 | 交付记录 | `/execution-history` | `交付批次`、`发布记录`、`构建记录`、`执行任务` 与异常排障 |
-| 制品中心 | `/delivery/artifacts` | `版本包`（多文件清单与签名）、`制品清单`（`sha256` 反查与受权下载）、`渠道分发` |
+| 制品中心 | `/delivery/release-bundles` | `版本包`（多文件清单与签名）、`制品清单`（`sha256` 反查与受权下载）、`渠道分发` |
 | 模板中心 | `/delivery/templates` | 版本化 `构建模板`、`部署模板`、`流程模板`，以及清晰标注为初始化脚手架的 `应用蓝图` |
 | 基础设施 | `/delivery/infrastructure` | `环境目录`（含平台 `FloorPolicy`）、`镜像仓库`、`运行器池`（受控 Runner 身份与签名公钥） |
 
-> 兼容承诺：旧深链（如 `/delivery/analysis`、`/releases`、`/build-templates`、`/deployment-templates`、`/workflow-templates`、`/delivery/blueprints`、`/delivery/environments`、`/registries`、`/delivery/release-bundles`）继续有效并透传查询参数；仅持单项权限的用户通过旧书签或聚合入口访问时，自动落位到其有权限查看的标签页而不触发 403。
+> 兼容承诺：旧深链（如 `/delivery/analysis`、`/releases`、`/build-templates`、`/deployment-templates`、`/workflow-templates`、`/delivery/blueprints`、`/delivery/environments`、`/registries`）继续有效并透传查询参数；仅持单项权限的用户通过旧书签或聚合入口访问时，自动落位到其有权限查看的标签页而不触发 403。
 
 ## 动态工作流与不可绕过的 FloorPolicy
 
@@ -107,7 +107,7 @@ Soha 应用交付工作台面向研发、测试、发布与平台运维团队，
 ### Docker Compose 运行态融合与受控配置挂载
 
 - 服务详情通过 `GET .../compose-runtime` 只读投影容器状态、镜像摘要、重启次数与暴露端口/域名，严格复用 `docker.projects.view` 与应用环境读权限。
-- `DockerDeliveryConfiguration.configFileMounts` 支持从已校验的 `file_artifact` 版本包挂载受控配置文件，在计划阶段冻结逐文件 `sha256`，严拒路径穿越、符号链接与覆写 `.env`。
+- `DockerDeliveryConfiguration.configFileMounts` 在配置与计划阶段从已校验的 `file_artifact` 版本包冻结逐文件 `sha256`，严拒路径穿越、符号链接与覆写 `.env`；在 Agent 配置文件落盘通道正式启用前，含非空 `configFileMounts` 的实际预检与部署派发默认 fail-closed 返回不支持错误，避免未落盘误报成功。
 
 ### 虚拟机服务双通道（`ssh_relay` + `vm_agent`）与部分成功恢复
 
@@ -117,17 +117,18 @@ Soha 应用交付工作台面向研发、测试、发布与平台运维团队，
 
 ### App 安装包多渠道分发
 
-- 支持三类受控渠道：`soha_software_library`（零大文件拷贝登记至企业软件库）、`object_storage_or_apphosting`（向受控前缀写不可变清单与 `latest.json` 或交由应用托管发布）与 `controlled_webhook`（经 `netguard` SSRF 围栏拦截内网/元数据地址并附带 HMAC-SHA256 签名）。
-- 外部 Webhook 仅返回 2xx 时状态严格保持 `pending_channel_ack`（等待渠道确认），直至收到携带一次性确认令牌的签名 `/ack` 回执或经 SSRF 受检的 `reprobe` 确认后才流转至 `published_visible`；记录 `selectedFileDigests[]` 支撑按安装包 `sha256` 全链路反查。
+- 支持三类受控渠道：`soha_software_library`（在发布请求内将已校验制品流式写入并登记至企业软件库）、`object_storage_or_apphosting`（向受控前缀写不可变版本清单并拒绝异摘要覆写，或交由应用托管发布）与 `controlled_webhook`（经 `netguard` 出口围栏拦截内网/元数据地址、强制配置 `webhookSecretRef` 并附带时间戳绑定的 HMAC-SHA256 签名）。
+- 外部 Webhook 仅返回 2xx 时状态严格保持 `pending_channel_ack`（等待渠道确认），直至收到携带一次性确认令牌与有效时间窗签名的 `/ack` 回执，或经带响应实证校验的 `reprobe` 确认后才流转至 `published_visible`；记录 `selectedFileDigests[]` 支撑按安装包 `sha256` 全链路反查。
 
 ## 权限模型（活跃权限键）
 
 工作台所有接口与前端入口均仅使用活跃细粒度权限键，不包含已弃用的 `.manage` 别名：
 
-- 应用与环境：`delivery.applications.view`、`delivery.application.update`、`delivery.application-environments.view`、`delivery.application-environments.update`
+- 应用与环境：`delivery.applications.view`、`delivery.application.update`、`delivery.application-environments.view`、`delivery.application-environments.create`、`delivery.application-environments.update`、`delivery.application-environments.delete`
 - 发布与工作流：`delivery.releases.view`、`delivery.releases.trigger`、`delivery.workflows.view`、`delivery.workflows.trigger`
-- 制品、模板与基础设施：`delivery.release-bundles.view`、`delivery.execution-tasks.view`、`delivery.registries.view`、`delivery.templates.view`、`delivery.templates.update`
-- 跨工作台最小联合权限：Docker Compose 运行态联合要求 `docker.projects.view`；VM 运行态联合要求 `virtualization.vms.view`；VM 发版与恢复联合要求 `virtualization.vms.connect`；VM 远程命令变更独立要求 `virtualization.vm-access.update`。
+- 制品与模板：`delivery.release-bundles.view`、`delivery.execution-tasks.view`、`delivery.registries.view`、`delivery.build-templates.{view,create,update,delete}`、`delivery.deployment-templates.{view,create,update,delete}`、`delivery.workflow-templates.{view,create,update,delete}`、`delivery.template-sources.{view,create,update,delete,sync}`
+- 平台级受控信任基础设施：可信 Runner 身份（`PUT/DELETE /delivery/runner-identities/:agentID`）与全局 Ed25519 验签公钥（`applicationId` 为空）要求平台级权限 `settings.system-integrations.{view,create,update,delete}`；应用级验签公钥要求 `delivery.application-environments.{create,delete}` 及对应应用写作用域。
+- 跨工作台最小联合权限：Docker Compose 运行态联合要求 `docker.projects.view`；VM 运行态联合要求 `virtualization.vms.view`；VM 发版、补查、重试与回滚联合要求 `delivery.releases.trigger` + `virtualization.vms.connect`，取消在途 VM 发版（`POST .../vm-deployments/:deploymentID/cancel`）仅要求 `delivery.releases.trigger`；VM 远程命令变更独立要求 `virtualization.vm-access.update`。
 
 ## 验证边界说明
 

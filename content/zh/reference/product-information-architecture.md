@@ -37,7 +37,7 @@
 - 工作流中心（`/workflows`，动态阶段配方与自动触发）
 - 测试中心（`/delivery/testing`：`测试计划` / `执行记录` / `质量门禁`）
 - 交付记录（`/execution-history`：`交付批次` / `发布记录` / `构建记录` / `执行任务`）
-- 制品中心（`/delivery/artifacts`：`版本包` / `制品清单` / `渠道分发`）
+- 制品中心（`/delivery/release-bundles`：`版本包` / `制品清单` / `渠道分发`）
 - 模板中心（`/delivery/templates`：`构建模板` / `部署模板` / `流程模板` / `应用蓝图`）
 - 基础设施（`/delivery/infrastructure`：`环境目录` / `镜像仓库` / `运行器池`）
 

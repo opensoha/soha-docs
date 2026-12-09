@@ -26,11 +26,11 @@ The delivery sidebar converges onto eight top-level entries with full legacy boo
 | Workflow Center | `/workflows` | Dynamic workflow templates, DAG editor, automatic triggers, and batch runs |
 | Testing Center | `/delivery/testing` | First-class three-view testing surface: Test Plans, Test Runs, and Quality Gates |
 | Delivery Records | `/execution-history` | Delivery batches, release records, build records, execution tasks, and diagnostics |
-| Artifact Center | `/delivery/artifacts` | Release bundles (multi-file manifest and signatures), artifact inventory (`sha256` trace and authorized download), and channel distribution |
+| Artifact Center | `/delivery/release-bundles` | Release bundles (multi-file manifest and signatures), artifact inventory (`sha256` trace and authorized download), and channel distribution |
 | Template Center | `/delivery/templates` | Versioned build, deployment, and workflow templates, clearly separated from scaffolding blueprints |
 | Infrastructure | `/delivery/infrastructure` | Platform environment catalog (`FloorPolicy`), image registries, controlled runner pool, and signing keys |
 
-> Compatibility guarantee: Legacy deep links (`/delivery/analysis`, `/releases`, `/build-templates`, `/deployment-templates`, `/workflow-templates`, `/delivery/blueprints`, `/delivery/environments`, `/registries`, `/delivery/release-bundles`) remain valid and preserve query parameters. Callers holding only a single view permission land directly on the permitted tab without a 403 error.
+> Compatibility guarantee: Legacy deep links (`/delivery/analysis`, `/releases`, `/build-templates`, `/deployment-templates`, `/workflow-templates`, `/delivery/blueprints`, `/delivery/environments`, `/registries`) remain valid and preserve query parameters. Callers holding only a single view permission land directly on the permitted tab without a 403 error.
 
 ## Dynamic Workflows and Non-Bypassable FloorPolicy
 
@@ -107,7 +107,7 @@ The Testing Center (`/delivery/testing`) manages `delivery_test_plans` and `deli
 ### Docker Compose Runtime Fusion and Controlled Config Mounts
 
 - `GET .../compose-runtime` projects container states, image digests, restart counts, exposed ports/domains, and RBAC-gated log/terminal handles using `docker.projects.view` combined with application-environment authorization.
-- `DockerDeliveryConfiguration.configFileMounts` freezes per-file `sha256` digests from verified `file_artifact` bundles while rejecting path traversal, symlinks, and `.env` overwrites.
+- `DockerDeliveryConfiguration.configFileMounts` validates path safety (blocking traversal, symlinks, and `.env` overwrites) and freezes per-file `sha256` digests from verified `file_artifact` bundles at plan time, while runtime preflight/deploy dispatch with non-empty `configFileMounts` currently fails closed (`ErrUnsupportedOperation`) until the Agent file-materialization transport is enabled.
 
 ### Virtual Machine Dual-Channel Delivery (`ssh_relay` and `vm_agent`)
 
@@ -117,17 +117,18 @@ The Testing Center (`/delivery/testing`) manages `delivery_test_plans` and `deli
 
 ### App Package Multi-Channel Distribution
 
-- Supports three controlled channels: `soha_software_library` (registers into the enterprise Software Library without duplicating large binaries), `object_storage_or_apphosting` (publishes immutable version manifests and `latest.json` or hands off to App Hosting), and `controlled_webhook` (enforces `netguard` SSRF checks against private/metadata ranges and signs requests with HMAC-SHA256).
-- An HTTP 2xx webhook response remains in `pending_channel_ack` rather than claiming live availability until a signed `/ack` callback carrying a one-time token or an SSRF-checked `reprobe` confirms visibility (`published_visible`). Each publication records `selectedFileDigests[]` for reverse `sha256` traceability.
+- Supports three controlled channels: `soha_software_library` (streams verified package files from controlled object storage into the enterprise Software Library synchronously during publish), `object_storage_or_apphosting` (publishes immutable version manifests while rejecting digest-conflicting overwrites, or hands off to App Hosting), and `controlled_webhook` (enforces `netguard` egress checks against private/metadata ranges, mandatory `webhookSecretRef`, and timestamp-bound HMAC-SHA256 signatures).
+- An HTTP 2xx webhook response remains in `pending_channel_ack` rather than claiming live availability until a signed `/ack` callback carrying a one-time token within the timestamp window, or a proof-verified `reprobe`, confirms visibility (`published_visible`). Each publication records `selectedFileDigests[]` for reverse `sha256` traceability.
 
 ## Active Permission Keys
 
 All workbench routes and APIs use active granular permission keys without legacy `.manage` aliases:
 
-- Applications and environments: `delivery.applications.view`, `delivery.application.update`, `delivery.application-environments.view`, `delivery.application-environments.update`
+- Applications and environments: `delivery.applications.view`, `delivery.application.update`, `delivery.application-environments.view`, `delivery.application-environments.create`, `delivery.application-environments.update`, `delivery.application-environments.delete`
 - Releases and workflows: `delivery.releases.view`, `delivery.releases.trigger`, `delivery.workflows.view`, `delivery.workflows.trigger`
-- Artifacts, templates, and infrastructure: `delivery.release-bundles.view`, `delivery.execution-tasks.view`, `delivery.registries.view`, `delivery.templates.view`, `delivery.templates.update`
-- Cross-workbench least-privilege combinations: Compose runtime requires `docker.projects.view`; VM runtime requires `virtualization.vms.view`; VM deployment and recovery require `virtualization.vms.connect`; remote VM command edits independently require `virtualization.vm-access.update`.
+- Artifacts and templates: `delivery.release-bundles.view`, `delivery.execution-tasks.view`, `delivery.registries.view`, `delivery.build-templates.{view,create,update,delete}`, `delivery.deployment-templates.{view,create,update,delete}`, `delivery.workflow-templates.{view,create,update,delete}`, `delivery.template-sources.{view,create,update,delete,sync}`
+- Platform trust infrastructure: Trusted runner identities (`PUT/DELETE /delivery/runner-identities/:agentID`) and global Ed25519 signing keys (empty `applicationId`) require platform-level `settings.system-integrations.{view,create,update,delete}`; application-scoped signing keys require `delivery.application-environments.{create,delete}` with application write scope.
+- Cross-workbench least-privilege combinations: Compose runtime requires `docker.projects.view`; VM runtime requires `virtualization.vms.view`; VM deployment, reprobe, retry, and rollback require `delivery.releases.trigger` + `virtualization.vms.connect`, whereas cancelling an active VM deployment (`POST .../vm-deployments/:deploymentID/cancel`) requires `delivery.releases.trigger` only; remote VM command edits independently require `virtualization.vm-access.update`.
 
 ## Verification Boundary
 

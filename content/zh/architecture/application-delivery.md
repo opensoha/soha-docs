@@ -65,7 +65,7 @@
   - `POST /api/v1/delivery/release-bundles/:bundleID/promote`、`POST /api/v1/delivery/release-bundles/:bundleID/signature`
   - `GET /api/v1/delivery/artifact-traces`、`GET /api/v1/delivery/artifacts/:artifactID/download`
   - `GET/POST /api/v1/delivery/signing-keys`、`DELETE /api/v1/delivery/signing-keys/:keyID`
-  - `GET/POST /api/v1/delivery/runner-identities`、`PUT/DELETE /api/v1/delivery/runner-identities/:agentID`
+  - `GET /api/v1/delivery/runner-identities`、`PUT/DELETE /api/v1/delivery/runner-identities/:agentID`
 - 多形态交付与目标控制权接口：
   - `PUT /api/v1/application-environments/:applicationEnvironmentID/targets/:targetID/ownership`（基于实时 `UID` 的 `observe_only ↔ managed` CAS 切换）
   - `GET /api/v1/applications/:applicationID/application-environments/:applicationEnvironmentID/services/:serviceID/compose-runtime`
@@ -82,8 +82,8 @@
   - `GET /api/v1/integrations/gitlab/branches`
   - `GET /api/v1/integrations/gitlab/tags`
 - 当前前端 8 项一级入口与兼容路由：
-  - 一级主入口：`/delivery/overview`（总览）、`/applications`（应用中心）、`/workflows`（工作流中心）、`/delivery/testing`（测试中心）、`/execution-history`（交付记录）、`/delivery/artifacts`（制品中心）、`/delivery/templates`（模板中心）、`/delivery/infrastructure`（基础设施）
-  - 详情与兼容深链：`/applications/:applicationId`、`/delivery/release-bundles`、`/delivery/release-bundles/:releaseBundleId`、`/delivery/execution-tasks`、`/delivery/execution-tasks/:executionTaskId`、`/delivery/blueprints`、`/delivery/environments`、`/build-templates`、`/deployment-templates`、`/workflow-templates`、`/release-board`、`/releases`、`/registries`、`/delivery/analysis`、`/application-environments`
+  - 一级主入口：`/delivery/overview`（总览）、`/applications`（应用中心）、`/workflows`（工作流中心）、`/delivery/testing`（测试中心）、`/execution-history`（交付记录）、`/delivery/release-bundles`（制品中心）、`/delivery/templates`（模板中心）、`/delivery/infrastructure`（基础设施）
+  - 详情与兼容深链：`/applications/:applicationId`、`/delivery/release-bundles/:releaseBundleId`、`/delivery/execution-tasks`、`/delivery/execution-tasks/:executionTaskId`、`/delivery/blueprints`、`/delivery/environments`、`/build-templates`、`/deployment-templates`、`/workflow-templates`、`/release-board`、`/releases`、`/registries`、`/delivery/analysis`、`/application-environments`
 - PostgreSQL 数据表：
   - `applications`、`application_build_sources`、`application_services`、`application_service_containers`
   - `build_templates`、`delivery_blueprints`、`workflow_templates`、`workflow_approvals`
@@ -219,15 +219,15 @@ GitLab Webhook 要求校验 Standard Webhooks 签名、时间戳与稳定事件 
 - **动态工作流与不可绕过 `FloorPolicy`**：`WorkflowTemplate` 与批次配方支持 `schemaVersion=2` 动态阶段（兼容 `schemaVersion=1`），后台始终生成冻结的 `DeliveryPlan` 依据；平台环境 `delivery_environments.floor_policy`（支持按跨应用稳定 `plan_key` 声明 `requiredTestPlanKeys`）与应用环境 `release_policy.floorPolicy`（支持 `requiredTestPlanIds`、`allowedTestSourceEnvIds`）合并执行。审批后策略收紧返回 `floor_policy_tightened`，原策略缺少证据返回 `floor_policy_evidence_missing`；历史 `POST /api/v1/releases/trigger` 同样受 `FloorPolicy` 与生产审批守卫保护。
 - **一等测试中心与实测版本证明**：测试运行（`delivery_test_runs`）支持自动化（JUnit XML 防 XXE / Soha JSON / 严格 CSP 沙箱 HTML 预览）与人工核验（强制 `submittedBy != approver`）。服务端通过直接采样就绪 Pod 的运行 `ImageID` 摘要、Deployment/Helm 代数与资源 `UID` 按 `(service, target, container)` 校验 `observed_target_proof` 并防期间漂移（ABA）；仅 `promotion_eligible` 记录可放行生产门禁，零用例/全跳过/直传正文/实测版本不匹配均降级 `diagnostic_only`。
 - **非容器制品、受控运行器与 Ed25519 验签**：`BuildSourceConfig.artifactOutputSpec` 支持 `oci_image`、`file_artifact` 与 `app_package`，共享上传票据支持 2 GiB O(1) 流式或分片对象存储直传与服务端防伪造 `sha256` 校验；携带签名 `SecretLease` 的任务仅派发给管理员在 `delivery_runner_identities` 登记的受控 Runner，Agent 临时以 `0600` 写入并在退出时覆零擦除；`delivery_signing_keys` 为 `RequireSignedBundle` 提供真 Ed25519 密码学验签，并支持多文件 `manifestDigest` 同清单晋级与 `sha256` 反向溯源。
-- **Docker Compose 融合与受控配置挂载**：服务级只读 `compose-runtime` 投影容器状态、镜像摘要、重启次数、映射端口/域名及受 RBAC 门控的日志与终端句柄；`DockerDeliveryConfiguration.configFileMounts` 从已校验 `file_artifact` 包冻结逐文件 `sha256`，禁止路径穿越、符号链接与覆写 `.env`。
-- **App 多渠道分发**：`artifact_publish` 支持 `soha_software_library`、`object_storage_or_apphosting` 与 `controlled_webhook`（强制 `netguard` SSRF 校验与 HMAC-SHA256 签名）；Webhook 返回 2xx 后保持 `pending_channel_ack`，待受控一次性令牌 `/ack` 回执或 `reprobe` 确认后才进入 `published_visible`，并记录 `selectedFileDigests[]` 供 `sha256` 反向反查。
+- **Docker Compose 融合与受控配置挂载**：服务级只读 `compose-runtime` 投影容器状态、镜像摘要、重启次数、映射端口/域名及受 RBAC 门控的日志与终端句柄；`DockerDeliveryConfiguration.configFileMounts` 在配置与计划阶段校验路径安全（禁止路径穿越、符号链接与覆写 `.env`）并冻结逐文件 `sha256`，但在 Agent 配置文件落盘通道正式上线前，含非空 `configFileMounts` 的实际预检与部署派发默认 fail-closed 返回不支持错误（避免未落盘误报成功）。
+- **App 多渠道分发**：`artifact_publish` 支持 `soha_software_library`（在发布请求内由 Core 将已校验制品流式写入企业软件库）、`object_storage_or_apphosting`（写入不可变版本清单，异摘要冲突拒绝覆写）与 `controlled_webhook`（强制 `netguard` 出口校验、`webhookSecretRef` 与带时间戳的 HMAC-SHA256 签名）；Webhook 返回 2xx 后保持 `pending_channel_ack`，待受控一次性令牌 `/ack` 回执或带响应实证的 `reprobe` 确认后才进入 `published_visible`，并记录 `selectedFileDigests[]` 供 `sha256` 反向反查。
 - **虚拟机服务双通道（`ssh_relay` + `vm_agent`）**：`VMDeliveryConfiguration` 在出计划时按逐主机冻结通道（禁止执行期残留 `auto`）；修改远程执行命令须具备独立 `virtualization.vm-access.update` 权限、递增 `commandRevision` 并校验 `expectedCommandRevision`；数据库部分唯一索引强约束 `(vmId, deployDir)` 并发排他锁；两通道均先验 `sha256` 再原子切软链（`vm_agent` 基于 `os.OpenRoot` 与 `os.Rename` 且防 tar/zip-slip），分波次止损后支持逐主机 `switched`/`unchanged`/`unknown` 呈现、`cancel_requested → canceled/unknown` 兜底及 `reprobe`/`retry-failed`/`rollback` 精准恢复。
 
 ### 升级与混合版本
 
 升级后，存量构建模板与工作流模板会迁移为初始发布版本，既有应用工作流与历史记录保留原有语义。新发起的批次会独立冻结自身引用的模板、配置、来源与产物。省略条件版本号的旧版兼容客户端写入请求仍不具备全局防并发覆盖保证。
 
-PostgreSQL 增量迁移 `0002`–`0006` 均为在线兼容增量 DDL（常量默认或可空新列 + 纯新建表与局部索引）。滚动升级期间须在全部 Core 实例升级完成后，再启用带 `required_runner_labels` 的测试/非容器任务、`RequireSignedBundle`、`artifact_publish` 渠道发布、`configFileMounts` 或 `vm_package` 发版；若需版本回退，无需删除新表或新列，但必须提前排空/取消对应队列任务与 `pending_channel_ack` / `unknown` 在途记录，并在回退前确认受保护环境不再依赖旧 Core 不会执行的 `FloorPolicy` 新规则（必要时先冻结自动发布窗口）。
+PostgreSQL 增量迁移 `0002`–`0006` 采用向后兼容的增量列与新建表结构；注意 `0004` 在存量 `release_bundles` 表上创建新索引以及 `0005`/`0006` 在存量 `release_targets` 表上更新 `CHECK` 约束时会产生短暂表级校验锁，建议在低峰维护窗口执行迁移。滚动升级期间须在全部 Core 实例升级完成后，再启用带 `required_runner_labels` 的测试/非容器任务、`RequireSignedBundle`、`artifact_publish` 渠道发布或 `vm_package` 发版；若需版本回退，无需删除新表或新列，但必须提前排空/取消对应队列任务与 `pending_channel_ack` / `unknown` 在途记录，并在回退前确认受保护环境不再依赖旧 Core 不会执行的 `FloorPolicy` 新规则（必要时先冻结自动发布窗口）。
 
 新服务端对接缺少 Helm 预备接口的旧版 Agent 时，会在预检阶段明确返回能力不可用；缺少 Buildpacks 能力或未配置专用运行器时同样拒绝启动对应构建方式。Kustomize 清单在服务端完成渲染后，沿既有资源包应用协议下发执行。升级前应先完成数据库备份，并配套部署对应版本的服务端、`contracts` 与 Agent 产物；版本回退不会自动将新模型模板或批次逆向转换为旧版工作流，升级或回退前应先等待在途新任务完成或确认取消。
 

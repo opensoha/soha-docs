@@ -37,7 +37,7 @@
 - Workflow Center (`/workflows`, dynamic workflow recipes and automatic triggers)
 - Testing Center (`/delivery/testing`: Test Plans, Test Runs, and Quality Gates)
 - Delivery Records (`/execution-history`: Delivery Batches, Releases, Builds, and Execution Tasks)
-- Artifact Center (`/delivery/artifacts`: Release Bundles, Artifact Inventory, and Channel Distribution)
+- Artifact Center (`/delivery/release-bundles`: Release Bundles, Artifact Inventory, and Channel Distribution)
 - Template Center (`/delivery/templates`: Build Templates, Deployment Templates, Workflow Templates, and Blueprints)
 - Infrastructure (`/delivery/infrastructure`: Environment Catalog, Registries, and Controlled Runner Pool)
 

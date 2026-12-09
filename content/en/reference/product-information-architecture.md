@@ -8,7 +8,7 @@
 - 3D Space Workbench (`/space/office`): interactive 3D office, machine room, assistant visits, and network views (Web-only)
 - K8s Platform Workbench (`/`): multi-cluster inventory, workloads, networking, storage, Helm, and CRDs
 - Compute Workbench (`/compute`): unified virtualization (KubeVirt / Proxmox VE) and Docker host / Compose management
-- Delivery Workbench (`/delivery/overview`): application center, build templates, blueprints, CI/CD workflows, releases, and execution tasks
+- Delivery Workbench (`/delivery/overview`): overview, application center, workflow center, testing center, delivery records, artifact center, template center, and infrastructure across Kubernetes, Helm, Kustomize, GitOps, Compose, VM, and App package targets
 - AI Workbench (`/ai-workbench/overview`): Chat / Heya investigation, AI Gateway, MCP / Skills, and Heya Assistant Mesh
 - Monitoring Workbench (`/monitoring-workbench`): unified Explore, dashboards, alerts, notifications, healing, and on-call
 - Internal & Security Workbench (`/internal-workbench/overview`): app catalog and app hosting, SSO federation (OIDC / SAML / MFA), Outpost, Wi-Fi / WireGuard VPN / ZTNA access, and Software Library
@@ -32,17 +32,14 @@
 
 ### Delivery Workbench
 
-- application center
-- application service components
-- delivery blueprints
-- build templates
-- application-environment bindings
-- environment matrix
-- CI/CD DAG workflows
-- delivery artifacts
-- test plans and test runs
-- release board
-- execution tasks
+- Overview (`/delivery/overview`)
+- Application Center (`/applications`, with single-path release readiness bar and adaptive service runtime views)
+- Workflow Center (`/workflows`, dynamic workflow recipes and automatic triggers)
+- Testing Center (`/delivery/testing`: Test Plans, Test Runs, and Quality Gates)
+- Delivery Records (`/execution-history`: Delivery Batches, Releases, Builds, and Execution Tasks)
+- Artifact Center (`/delivery/release-bundles`: Release Bundles, Artifact Inventory, and Channel Distribution)
+- Template Center (`/delivery/templates`: Build Templates, Deployment Templates, Workflow Templates, and Blueprints)
+- Infrastructure (`/delivery/infrastructure`: Environment Catalog, Registries, and Controlled Runner Pool)
 
 ### Compute Workbench (Virtualization & Docker)
 

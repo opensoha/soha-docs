@@ -8,7 +8,7 @@
 - 3D 空间工作台（`/space/office`）：交互式三维办公区、机房拓扑、助手动态与企业网络视图（Web 专属）
 - K8s 平台工作台（`/`）：多集群资产、工作负载、网络、存储、Helm 与 CRD
 - 计算工作台（`/compute`）：统一汇聚虚拟化（KubeVirt / Proxmox VE）与 Docker 主机 / Compose 管理
-- 交付工作台（`/delivery/overview`）：应用中心、构建模板、蓝图、CI/CD 工作流、发布与执行任务
+- 交付工作台（`/delivery/overview`）：总览、应用中心、工作流中心、测试中心、交付记录、制品中心、模板中心、基础设施（8 项零拼接词一级入口，支持 K8s/Helm/Kustomize/GitOps/Compose/VM/App 全形态交付）
 - AI 工作台（`/ai-workbench/overview`）：Chat / Heya 调查、AI Gateway、MCP / Skills 与 Heya Assistant Mesh
 - 监控工作台（`/monitoring-workbench`）：统一 Explore、Dashboard、告警、通知、自愈与值班
 - 内网与安全工作台（`/internal-workbench/overview`）：应用目录与托管、身份联邦（OIDC / SAML / MFA）、Outpost、Wi-Fi / WireGuard VPN / ZTNA 网络接入与软件库
@@ -32,17 +32,14 @@
 
 ### 交付工作台
 
-- 应用中心
-- 应用服务组件
-- 交付蓝图
-- 构建模板
-- 应用与环境绑定
-- 环境矩阵
-- CI/CD DAG 工作流
-- 交付制品
-- 测试计划与测试运行
-- 发布看板
-- 执行任务
+- 总览（`/delivery/overview`）
+- 应用中心（`/applications`，含应用详情、单路径发布就绪条与全形态自适应服务首屏）
+- 工作流中心（`/workflows`，动态阶段配方与自动触发）
+- 测试中心（`/delivery/testing`：`测试计划` / `执行记录` / `质量门禁`）
+- 交付记录（`/execution-history`：`交付批次` / `发布记录` / `构建记录` / `执行任务`）
+- 制品中心（`/delivery/release-bundles`：`版本包` / `制品清单` / `渠道分发`）
+- 模板中心（`/delivery/templates`：`构建模板` / `部署模板` / `流程模板` / `应用蓝图`）
+- 基础设施（`/delivery/infrastructure`：`环境目录` / `镜像仓库` / `运行器池`）
 
 ### 计算工作台（虚拟化与 Docker）
 

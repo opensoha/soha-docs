@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: opensoha/soha
-          ref: 0a47e9600be10a2ff32cc7713d01e19d0be57b5c # Main commit from opensoha/soha#53 (pre-launch cleanup, migration squash, SSO/Proxy/App-Gateway remediation)
+          ref: ed48c3895fb7ef83030b98318c8ac2b59820eb3f # Main commit from opensoha/soha#58 (Task149 full-stack delivery workbench, testing center, and multi-form delivery)
           path: soha
           sparse-checkout: contracts
       - uses: actions/setup-node@v6

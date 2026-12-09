@@ -55,6 +55,21 @@ The repository now has a delivery control-plane baseline centered on six stable 
   - `GET /api/v1/delivery/environments`
   - `GET /api/v1/application-environments/:applicationEnvironmentID/detail`
   - `GET /api/v1/application-environments/target-candidates`
+- Testing Center and governance APIs:
+  - `GET/POST /api/v1/delivery/test-plans`, `PUT/DELETE /api/v1/delivery/test-plans/:testPlanID`
+  - `GET/POST /api/v1/delivery/test-runs`, `GET /api/v1/delivery/test-runs/:testRunID`, `POST /api/v1/delivery/test-runs/:testRunID/report`, `POST /api/v1/delivery/test-runs/:testRunID/manual-verdict`
+  - `GET /api/v1/delivery/test-governance`
+- non-OCI artifacts, chunked upload, controlled runners, and Ed25519 signing APIs:
+  - `POST /api/v1/delivery/release-bundles/:bundleID/promote`, `POST /api/v1/delivery/release-bundles/:bundleID/signature`
+  - `GET /api/v1/delivery/artifact-traces`, `GET /api/v1/delivery/artifacts/:artifactID/download`
+  - `GET/POST /api/v1/delivery/signing-keys`, `DELETE /api/v1/delivery/signing-keys/:keyID`
+  - `GET /api/v1/delivery/runner-identities`, `PUT/DELETE /api/v1/delivery/runner-identities/:agentID`
+- multi-form delivery and target ownership APIs:
+  - `PUT /api/v1/application-environments/:applicationEnvironmentID/targets/:targetID/ownership` (`observe_only <-> managed` CAS handoff with live resource `UID` check)
+  - `GET /api/v1/applications/:applicationID/application-environments/:applicationEnvironmentID/services/:serviceID/compose-runtime`
+  - `GET/POST /api/v1/delivery/channel-publications`, `GET /api/v1/delivery/channel-publications/:publicationID`, `POST .../reprobe`, `POST .../withdraw`, `POST .../ack` (signed callback)
+  - `GET /api/v1/applications/:applicationID/application-environments/:applicationEnvironmentID/services/:serviceID/vm-runtime`
+  - `GET/POST /api/v1/delivery/vm-deployments`, `GET /api/v1/delivery/vm-deployments/:deploymentID`, `POST .../reprobe`, `POST .../retry-failed`, `POST .../rollback`, `POST .../cancel`
 - delivery aggregate API:
   - `GET /api/v1/delivery/release-board`
 - workflow approval APIs:
@@ -64,39 +79,18 @@ The repository now has a delivery control-plane baseline centered on six stable 
   - `GET /api/v1/integrations/gitlab/projects`
   - `GET /api/v1/integrations/gitlab/branches`
   - `GET /api/v1/integrations/gitlab/tags`
-- current frontend routes:
-  - `/applications`
-  - `/delivery/blueprints`
-  - `/applications/:applicationId`
-  - `/delivery/environments`
-  - `/build-templates`
-  - `/delivery/release-bundles`
-  - `/delivery/execution-tasks`
-  - `/application-environments` (read-only compatibility index)
-  - `/application-environments/:applicationEnvironmentId` (compatibility adapter into application detail)
-  - `/workflow-templates`
-  - `/release-board`
-  - `/workflows`
-  - `/releases`
-  - `/registries`
+- current frontend routes (eight canonical entries plus legacy compatibility redirects):
+  - primary entries: `/delivery/overview`, `/applications`, `/workflows`, `/delivery/testing`, `/execution-history`, `/delivery/release-bundles`, `/delivery/templates`, `/delivery/infrastructure`
+  - detail and compatibility routes: `/applications/:applicationId`, `/delivery/release-bundles/:releaseBundleId`, `/delivery/execution-tasks`, `/delivery/execution-tasks/:executionTaskId`, `/delivery/blueprints`, `/delivery/environments`, `/build-templates`, `/deployment-templates`, `/workflow-templates`, `/release-board`, `/releases`, `/registries`, `/delivery/analysis`, `/application-environments`
 - PostgreSQL tables:
-- `applications`
-- `application_build_sources`
-- `application_services`
-- `application_service_containers`
-- `build_templates`
-- `delivery_blueprints`
-- `release_bundles`
-- `execution_tasks`
-- `execution_logs`
-- `execution_callbacks`
-- `application_environments`
-- `release_targets`
-- `workflow_templates`
-- `workflow_approvals`
-- `build_records`
-- `workflow_runs`
-- `deploy_records`
+  - `applications`, `application_build_sources`, `application_services`, `application_service_containers`
+  - `build_templates`, `delivery_blueprints`, `workflow_templates`, `workflow_approvals`
+  - `application_environments`, `release_targets` (including `artifact_publish_config`, `vm_config`, and extended runtime identity constraints)
+  - `release_bundles` (including `artifact_kind`, `manifest_digest`, `package_files`, and Ed25519 signature metadata)
+  - `execution_tasks` (including `required_runner_labels`), `execution_logs`, `execution_callbacks`, `delivery_artifact_upload_tickets`
+  - `delivery_test_plans`, `delivery_test_runs`, `delivery_runner_identities`, `delivery_signing_keys`
+  - `delivery_channel_publications`, `delivery_vm_deployments`, `delivery_vm_host_executions` (including the active per-host exclusive lock partial unique index)
+  - `build_records`, `workflow_runs`, `deploy_records`
 
 Application model now keeps:
 
@@ -216,9 +210,22 @@ Execution task details show pause reasons, stable/preview revisions, weights, me
 
 Built-in `soha-bluegreen` and `soha-canary` templates take an explicit metric URL within the frozen Service/namespace. `${system.previewServiceName}` replaces a whole YAML value with a server-generated resource identity that users cannot override; it is not a string-concatenation expression. Other controllers, traffic plugins, and custom health protocols do not automatically inherit these capabilities.
 
+### Dynamic workflows, Testing Center, and multi-form delivery
+
+Beyond Kubernetes, Helm, Kustomize, and GitOps/progressive delivery, the control plane now includes the following verified contract and runtime capabilities (verified locally via OpenAPI contract checks, PostgreSQL migration guards, Core/Agent/CLI race tests, boundary/complexity checks, and Web builds; live PostgreSQL, multi-Linux VM, real Docker host, external S3/MinIO, and browser E2E checks remain deployment-environment acceptance items):
+
+- **Dynamic workflows and non-bypassable `FloorPolicy`**: `WorkflowTemplate` and batch recipes support `schemaVersion=2` dynamic stages (backward-compatible with `schemaVersion=1`) while always freezing an auditable `DeliveryPlan`. Platform-level `delivery_environments.floor_policy` (supporting cross-application `requiredTestPlanKeys`) and application-level `release_policy.floorPolicy` (supporting `requiredTestPlanIds` and `allowedTestSourceEnvIds`) merge as a union. Server responses separate `floor_policy_tightened` from `floor_policy_evidence_missing`, and legacy `POST /api/v1/releases/trigger` enforces `FloorPolicy` and production approval protection.
+- **First-class Testing Center and observed target proof**: `delivery_test_runs` supports automated reports (JUnit XML with XXE rejection, Soha JSON, and strict CSP-sandboxed HTML preview) and manual checklists (enforcing `submittedBy != approver`). The server verifies `observed_target_proof` from live Ready Pod `ImageID` digests, Deployment/Helm generations, and resource `UID` per `(service, target, container)` to catch mid-run ABA drift. Only `promotion_eligible` runs satisfy production gates; zero-case, all-skipped, inline-submitted, or version-mismatched runs downgrade to `diagnostic_only`.
+- **Non-container artifacts, controlled runners, and Ed25519 verification**: `BuildSourceConfig.artifactOutputSpec` supports `oci_image`, `file_artifact`, and `app_package` with 2 GiB O(1) streaming or chunked object-storage upload tickets and anti-forgery `sha256` validation. Tasks with signing `SecretLease` credentials dispatch only to admin-registered `delivery_runner_identities`, and `soha-agent` writes temporary credentials with mode `0600` and zero-wipes them on exit. `delivery_signing_keys` powers real Ed25519 verification for `RequireSignedBundle`, multi-file `manifestDigest` promotion, and reverse `sha256` provenance tracing.
+- **Docker Compose fusion and controlled config mounts**: `compose-runtime` projects container states, image digests, restart counts, exposed ports/domains, and RBAC-gated log/terminal handles. `DockerDeliveryConfiguration.configFileMounts` validates path safety (blocking traversal, symlinks, and `.env` overwrites) and freezes per-file `sha256` digests at plan time, while runtime preflight/deploy dispatch with non-empty `configFileMounts` currently fails closed (`ErrUnsupportedOperation`) until the Agent file-materialization transport is enabled.
+- **App multi-channel distribution**: `artifact_publish` supports `soha_software_library` (streams verified package files from controlled object storage into the enterprise Software Library synchronously during publish), `object_storage_or_apphosting` (publishes immutable version manifests and rejects digest-conflicting overwrites), and `controlled_webhook` (enforces `netguard` egress policy, mandatory `webhookSecretRef`, and timestamp-bound HMAC-SHA256 headers). A 2xx webhook response remains `pending_channel_ack` until confirmed by a signed one-time-token `/ack` callback or proof-verified `reprobe` (`published_visible`), recording `selectedFileDigests[]` for reverse tracing.
+- **Virtual machine dual-channel delivery (`ssh_relay` + `vm_agent`)**: `VMDeliveryConfiguration` freezes per-host transport at plan creation (never leaving `auto` at runtime). Remote command edits require independent `virtualization.vm-access.update` permission, bump `commandRevision`, expose redacted diffs, and enforce `expectedCommandRevision`. A PostgreSQL partial unique index locks active `(vmId, deployDir)` runs. Both channels verify `sha256` before atomic symlink swap (`vm_agent` uses `os.OpenRoot`, rejects tar/zip-slip, and swaps via `os.Rename`), report per-host `switched`/`unchanged`/`unknown` outcomes, support `cancel_requested -> canceled/unknown`, and expose targeted `reprobe`, `retry-failed`, and `rollback` recovery.
+
 ### Upgrades and mixed versions
 
 Existing build/workflow templates migrate to an initial published version. Application workflows and historical runs retain their semantics; new batches freeze their own templates, configuration, sources, and artifacts. Compatibility writes from older clients that omit conditional versions still lack a global lost-update guarantee.
+
+PostgreSQL migrations `0002` through `0006` use backward-compatible additive columns and new tables; note that `0004` builds a new index on existing `release_bundles` and `0005`/`0006` re-validate `CHECK` constraints on existing `release_targets`, which take brief table-validation locks and should be run during low-traffic windows. During rolling upgrades, wait until all Core instances run the new release before enabling `required_runner_labels` tasks, `RequireSignedBundle`, `artifact_publish` channel dispatches, or `vm_package` deployments. Non-destructive rollback requires no DDL drop, but operators must first drain or cancel active labeled/non-OCI/VM tasks and `pending_channel_ack` / `unknown` host records, and freeze automatic production windows whenever rolling back to an older Core that does not enforce newer `FloorPolicy` fields.
 
 A new Server rejects Helm preparation on an older Agent without the Helm prepare RPC. Missing Buildpacks capability or an unconfigured dedicated runner also prevents execution. Kustomize renders on the Server and uses the existing Manifest execution protocol. Back up the database and deploy matching Server, contracts, and Agent artifacts during an upgrade. Downgrading does not convert new templates or batches into legacy workflows; finish or confirm cancellation of active new tasks first.
 
@@ -266,7 +273,13 @@ Rollback selects an older revision through a new delivery plan. Partial failures
   - deploy/release image rollout orchestration
   - deploy record lifecycle
 - `internal/application/delivery`
-  - aggregate detail/read models for application detail, application-environment detail, release board, and target candidates
+  - aggregate detail/read models, Compose/VM runtime projection, multi-file bundle promotion and `sha256` trace, App channel distribution, and VM dual-channel partial-success recovery
+- `internal/application/deliverygovernance`
+  - merged `FloorPolicy` enforcement, Ed25519 signature verification, and unified read-only/execution gate verdicts
+- `internal/application/deliverytest`
+  - test plans, test runs, JUnit/Soha report parsing, live Ready Pod `observed_target_proof`, and deterministic endpoint resolution
+- `internal/application/docker` and `internal/application/virtualization`
+  - RBAC-gated Docker Compose read-only runtime projection and controlled VM SSH command relay
 - `internal/infrastructure/integration/scm`
   - source repository adapters
 - `internal/infrastructure/integration/runner`
@@ -277,22 +290,16 @@ Rollback selects an older revision through a new delivery plan. Partial failures
 
 ### Frontend
 
-- `web/src/features/delivery/delivery-app-pages.tsx`
-  - application list
-  - application detail
-  - build-template management
-  - release-bundle list
-  - execution-task list and log inspection
-  - approval-policy management
-  - workflow approval/trigger surface
-- `web/src/features/delivery/delivery-catalog-pages.tsx`
-  - structured application-environment binding form
-  - aggregated release board
-  - application-environment delivery workspace
-- `web/src/features/delivery/delivery-blueprint-pages.tsx`
-  - blueprint CRUD
-  - rendered spec preview
-  - platform bootstrap result inspection
+- `web/src/features/delivery/hubs/`
+  - eight conjunction-free hub shells (`delivery-records-hub.tsx`, `artifact-center-hub.tsx`, `template-center-hub.tsx`, `infrastructure-hub.tsx`) with single-permission tab landing
+- `web/src/features/delivery/applications/`
+  - application detail, single-path `service-readiness-bar.tsx`, and adaptive service runtime views (Kubernetes/Helm, `compose-service-panel.tsx`, `vm-service-panel.tsx`, `app-channel-service-panel.tsx`)
+- `web/src/features/delivery/testing/` and `workbench/testing-page.tsx`
+  - three-view Testing Center (Test Plans, Test Runs, Quality Gates) and sandboxed report preview
+- `web/src/features/delivery/release-bundles/`
+  - multi-file release bundles, flat artifact inventory, `sha256` reverse trace drawer, and three-channel distribution matrix
+- `web/src/features/delivery/environments/floor-policy.tsx`
+  - two-tier platform and application-environment `FloorPolicy` editor and summary
 
 ## Data Model Direction
 

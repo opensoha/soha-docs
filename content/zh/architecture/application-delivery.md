@@ -57,6 +57,21 @@
   - `GET /api/v1/delivery/environments`
   - `GET /api/v1/application-environments/:applicationEnvironmentID/detail`
   - `GET /api/v1/application-environments/target-candidates`
+- 测试中心与门禁接口：
+  - `GET/POST /api/v1/delivery/test-plans`、`PUT/DELETE /api/v1/delivery/test-plans/:testPlanID`
+  - `GET/POST /api/v1/delivery/test-runs`、`GET /api/v1/delivery/test-runs/:testRunID`、`POST /api/v1/delivery/test-runs/:testRunID/report`、`POST /api/v1/delivery/test-runs/:testRunID/manual-verdict`
+  - `GET /api/v1/delivery/test-governance`
+- 非容器制品、分片上传、受控运行器与 Ed25519 验签接口：
+  - `POST /api/v1/delivery/release-bundles/:bundleID/promote`、`POST /api/v1/delivery/release-bundles/:bundleID/signature`
+  - `GET /api/v1/delivery/artifact-traces`、`GET /api/v1/delivery/artifacts/:artifactID/download`
+  - `GET/POST /api/v1/delivery/signing-keys`、`DELETE /api/v1/delivery/signing-keys/:keyID`
+  - `GET /api/v1/delivery/runner-identities`、`PUT/DELETE /api/v1/delivery/runner-identities/:agentID`
+- 多形态交付与目标控制权接口：
+  - `PUT /api/v1/application-environments/:applicationEnvironmentID/targets/:targetID/ownership`（基于实时 `UID` 的 `observe_only ↔ managed` CAS 切换）
+  - `GET /api/v1/applications/:applicationID/application-environments/:applicationEnvironmentID/services/:serviceID/compose-runtime`
+  - `GET/POST /api/v1/delivery/channel-publications`、`GET /api/v1/delivery/channel-publications/:publicationID`、`POST .../reprobe`、`POST .../withdraw`、`POST .../ack`（受控签名回调）
+  - `GET /api/v1/applications/:applicationID/application-environments/:applicationEnvironmentID/services/:serviceID/vm-runtime`
+  - `GET/POST /api/v1/delivery/vm-deployments`、`GET /api/v1/delivery/vm-deployments/:deploymentID`、`POST .../reprobe`、`POST .../retry-failed`、`POST .../rollback`、`POST .../cancel`
 - 交付聚合接口：
   - `GET /api/v1/delivery/release-board`
 - 工作流审批接口：
@@ -66,39 +81,18 @@
   - `GET /api/v1/integrations/gitlab/projects`
   - `GET /api/v1/integrations/gitlab/branches`
   - `GET /api/v1/integrations/gitlab/tags`
-- 当前前端路由：
-  - `/applications`
-  - `/delivery/blueprints`
-  - `/applications/:applicationId`
-  - `/delivery/environments`
-  - `/build-templates`
-  - `/delivery/release-bundles`
-  - `/delivery/execution-tasks`
-  - `/application-environments`（只读兼容索引）
-  - `/application-environments/:applicationEnvironmentId`（进入应用详情的兼容适配页）
-  - `/workflow-templates`
-  - `/release-board`
-  - `/workflows`
-  - `/releases`
-  - `/registries`
+- 当前前端 8 项一级入口与兼容路由：
+  - 一级主入口：`/delivery/overview`（总览）、`/applications`（应用中心）、`/workflows`（工作流中心）、`/delivery/testing`（测试中心）、`/execution-history`（交付记录）、`/delivery/release-bundles`（制品中心）、`/delivery/templates`（模板中心）、`/delivery/infrastructure`（基础设施）
+  - 详情与兼容深链：`/applications/:applicationId`、`/delivery/release-bundles/:releaseBundleId`、`/delivery/execution-tasks`、`/delivery/execution-tasks/:executionTaskId`、`/delivery/blueprints`、`/delivery/environments`、`/build-templates`、`/deployment-templates`、`/workflow-templates`、`/release-board`、`/releases`、`/registries`、`/delivery/analysis`、`/application-environments`
 - PostgreSQL 数据表：
-  - `applications`
-  - `application_build_sources`
-  - `application_services`
-  - `application_service_containers`
-  - `build_templates`
-  - `delivery_blueprints`
-  - `release_bundles`
-  - `execution_tasks`
-  - `execution_logs`
-  - `execution_callbacks`
-  - `application_environments`
-  - `release_targets`
-  - `workflow_templates`
-  - `workflow_approvals`
-  - `build_records`
-  - `workflow_runs`
-  - `deploy_records`
+  - `applications`、`application_build_sources`、`application_services`、`application_service_containers`
+  - `build_templates`、`delivery_blueprints`、`workflow_templates`、`workflow_approvals`
+  - `application_environments`、`release_targets`（含 `artifact_publish_config`、`vm_config` 与扩展检查约束）
+  - `release_bundles`（含 `artifact_kind`、`manifest_digest`、`package_files` 与 Ed25519 签名字段）
+  - `execution_tasks`（含 `required_runner_labels`）、`execution_logs`、`execution_callbacks`、`delivery_artifact_upload_tickets`
+  - `delivery_test_plans`、`delivery_test_runs`、`delivery_runner_identities`、`delivery_signing_keys`
+  - `delivery_channel_publications`、`delivery_vm_deployments`、`delivery_vm_host_executions`（含逐主机排他锁部分唯一索引）
+  - `build_records`、`workflow_runs`、`deploy_records`
 
 应用模型维护的核心信息：
 
@@ -218,9 +212,22 @@ GitLab Webhook 要求校验 Standard Webhooks 签名、时间戳与稳定事件 
 
 内置 `soha-bluegreen` 与 `soha-canary` 模板提供明确的同命名空间指标查询地址参数。`${system.previewServiceName}` 是占据完整 YAML 标量值的系统身份变量，由后端生成且不允许用户覆盖，不支持将其拼接到任意字符串表达式中。未列入上表的其他控制器、流量插件或自定义健康判断协议不会自动获得同等受控能力。
 
+### 动态流程、测试中心与多形态交付能力
+
+除既有 Kubernetes、Helm、Kustomize 与 GitOps/渐进发布链路外，交付控制面已扩展如下受控能力（本地契约、Core/Agent/CLI 竞态单测、迁移守卫与 Web 构建已验证；真实 PostgreSQL、实机多 Linux VM/Docker 主机、外部 S3/MinIO 与真浏览器端到端属于部署环境现场验收项）：
+
+- **动态工作流与不可绕过 `FloorPolicy`**：`WorkflowTemplate` 与批次配方支持 `schemaVersion=2` 动态阶段（兼容 `schemaVersion=1`），后台始终生成冻结的 `DeliveryPlan` 依据；平台环境 `delivery_environments.floor_policy`（支持按跨应用稳定 `plan_key` 声明 `requiredTestPlanKeys`）与应用环境 `release_policy.floorPolicy`（支持 `requiredTestPlanIds`、`allowedTestSourceEnvIds`）合并执行。审批后策略收紧返回 `floor_policy_tightened`，原策略缺少证据返回 `floor_policy_evidence_missing`；历史 `POST /api/v1/releases/trigger` 同样受 `FloorPolicy` 与生产审批守卫保护。
+- **一等测试中心与实测版本证明**：测试运行（`delivery_test_runs`）支持自动化（JUnit XML 防 XXE / Soha JSON / 严格 CSP 沙箱 HTML 预览）与人工核验（强制 `submittedBy != approver`）。服务端通过直接采样就绪 Pod 的运行 `ImageID` 摘要、Deployment/Helm 代数与资源 `UID` 按 `(service, target, container)` 校验 `observed_target_proof` 并防期间漂移（ABA）；仅 `promotion_eligible` 记录可放行生产门禁，零用例/全跳过/直传正文/实测版本不匹配均降级 `diagnostic_only`。
+- **非容器制品、受控运行器与 Ed25519 验签**：`BuildSourceConfig.artifactOutputSpec` 支持 `oci_image`、`file_artifact` 与 `app_package`，共享上传票据支持 2 GiB O(1) 流式或分片对象存储直传与服务端防伪造 `sha256` 校验；携带签名 `SecretLease` 的任务仅派发给管理员在 `delivery_runner_identities` 登记的受控 Runner，Agent 临时以 `0600` 写入并在退出时覆零擦除；`delivery_signing_keys` 为 `RequireSignedBundle` 提供真 Ed25519 密码学验签，并支持多文件 `manifestDigest` 同清单晋级与 `sha256` 反向溯源。
+- **Docker Compose 融合与受控配置挂载**：服务级只读 `compose-runtime` 投影容器状态、镜像摘要、重启次数、映射端口/域名及受 RBAC 门控的日志与终端句柄；`DockerDeliveryConfiguration.configFileMounts` 在配置与计划阶段校验路径安全（禁止路径穿越、符号链接与覆写 `.env`）并冻结逐文件 `sha256`，但在 Agent 配置文件落盘通道正式上线前，含非空 `configFileMounts` 的实际预检与部署派发默认 fail-closed 返回不支持错误（避免未落盘误报成功）。
+- **App 多渠道分发**：`artifact_publish` 支持 `soha_software_library`（在发布请求内由 Core 将已校验制品流式写入企业软件库）、`object_storage_or_apphosting`（写入不可变版本清单，异摘要冲突拒绝覆写）与 `controlled_webhook`（强制 `netguard` 出口校验、`webhookSecretRef` 与带时间戳的 HMAC-SHA256 签名）；Webhook 返回 2xx 后保持 `pending_channel_ack`，待受控一次性令牌 `/ack` 回执或带响应实证的 `reprobe` 确认后才进入 `published_visible`，并记录 `selectedFileDigests[]` 供 `sha256` 反向反查。
+- **虚拟机服务双通道（`ssh_relay` + `vm_agent`）**：`VMDeliveryConfiguration` 在出计划时按逐主机冻结通道（禁止执行期残留 `auto`）；修改远程执行命令须具备独立 `virtualization.vm-access.update` 权限、递增 `commandRevision` 并校验 `expectedCommandRevision`；数据库部分唯一索引强约束 `(vmId, deployDir)` 并发排他锁；两通道均先验 `sha256` 再原子切软链（`vm_agent` 基于 `os.OpenRoot` 与 `os.Rename` 且防 tar/zip-slip），分波次止损后支持逐主机 `switched`/`unchanged`/`unknown` 呈现、`cancel_requested → canceled/unknown` 兜底及 `reprobe`/`retry-failed`/`rollback` 精准恢复。
+
 ### 升级与混合版本
 
 升级后，存量构建模板与工作流模板会迁移为初始发布版本，既有应用工作流与历史记录保留原有语义。新发起的批次会独立冻结自身引用的模板、配置、来源与产物。省略条件版本号的旧版兼容客户端写入请求仍不具备全局防并发覆盖保证。
+
+PostgreSQL 增量迁移 `0002`–`0006` 采用向后兼容的增量列与新建表结构；注意 `0004` 在存量 `release_bundles` 表上创建新索引以及 `0005`/`0006` 在存量 `release_targets` 表上更新 `CHECK` 约束时会产生短暂表级校验锁，建议在低峰维护窗口执行迁移。滚动升级期间须在全部 Core 实例升级完成后，再启用带 `required_runner_labels` 的测试/非容器任务、`RequireSignedBundle`、`artifact_publish` 渠道发布或 `vm_package` 发版；若需版本回退，无需删除新表或新列，但必须提前排空/取消对应队列任务与 `pending_channel_ack` / `unknown` 在途记录，并在回退前确认受保护环境不再依赖旧 Core 不会执行的 `FloorPolicy` 新规则（必要时先冻结自动发布窗口）。
 
 新服务端对接缺少 Helm 预备接口的旧版 Agent 时，会在预检阶段明确返回能力不可用；缺少 Buildpacks 能力或未配置专用运行器时同样拒绝启动对应构建方式。Kustomize 清单在服务端完成渲染后，沿既有资源包应用协议下发执行。升级前应先完成数据库备份，并配套部署对应版本的服务端、`contracts` 与 Agent 产物；版本回退不会自动将新模型模板或批次逆向转换为旧版工作流，升级或回退前应先等待在途新任务完成或确认取消。
 
@@ -268,7 +275,13 @@ Kustomize 通过归属在服务下的资源包完成交付：
   - 部署与发布的镜像滚动替换编排
   - 部署记录（`deploy_records`）生命周期维护
 - `internal/application/delivery`
-  - 面向应用详情、应用环境详情、发布看板与目标工作负载候选列表的聚合读模型
+  - 应用/环境详情、发布看板、Compose/VM 运行态投影、多文件清单晋级与 `sha256` 反查、App 三渠道分发与 VM 双通道部分成功恢复编排
+- `internal/application/deliverygovernance`
+  - 两级合并 `FloorPolicy`、Ed25519 签名校验与只读/执行统一门禁裁决
+- `internal/application/deliverytest`
+  - 测试计划、测试运行、JUnit/Soha 报告解析、就绪 Pod 实测版本求证（`observed_target_proof`）与确定性端点解析
+- `internal/application/docker`、`internal/application/virtualization`
+  - 为交付工作台提供受 RBAC 门控的 Docker Compose 只读运行态投影与受控 VM SSH 中转能力
 - `internal/infrastructure/integration/scm`
   - 代码托管平台适配器（如 GitLab 项目、分支、标签与提交读取）
 - `internal/infrastructure/integration/runner`
@@ -278,20 +291,16 @@ Kustomize 通过归属在服务下的资源包完成交付：
 
 ### 前端模块
 
-- `web/src/features/delivery/delivery-app-pages.tsx`
-  - 应用列表与应用详情工作区
-  - 构建模板管理
-  - 发布包列表查看
-  - 执行任务列表与实时日志排障视图
-  - 环境审批策略配置与工作流审批/触发交互
-- `web/src/features/delivery/delivery-catalog-pages.tsx`
-  - 结构化应用环境绑定表单
-  - 多环境聚合发布看板
-  - 应用环境维度的交付工作区
-- `web/src/features/delivery/delivery-blueprint-pages.tsx`
-  - 交付蓝图增删改查
-  - 渲染规范预览（`RenderedDeliverySpec`）
-  - 平台应用初始化结果核验视图
+- `web/src/features/delivery/hubs/`
+  - 8 项零拼接词一级入口的聚合壳层（`delivery-records-hub.tsx`、`artifact-center-hub.tsx`、`template-center-hub.tsx`、`infrastructure-hub.tsx`）与单项权限自动落位
+- `web/src/features/delivery/applications/`
+  - 应用详情、单路径发布就绪条（`service-readiness-bar.tsx`）与自适应服务首屏（K8s/Helm、Compose `compose-service-panel.tsx`、VM `vm-service-panel.tsx`、App 渠道 `app-channel-service-panel.tsx`）
+- `web/src/features/delivery/testing/` 与 `workbench/testing-page.tsx`
+  - 一等测试中心三视图（`测试计划`、`执行记录`、`质量门禁`）与报告沙箱预览
+- `web/src/features/delivery/release-bundles/`
+  - 多文件清单版本包、扁平制品清单、`sha256` 反向溯源抽屉与三渠道分发矩阵
+- `web/src/features/delivery/environments/floor-policy.tsx`
+  - 平台环境与具体应用环境两级 `FloorPolicy` 策略配置与可视化摘要
 
 ## 数据模型设计
 

@@ -7,13 +7,13 @@ The current docs CI pins a specific Root `soha` commit and reads `../soha/contra
 ## Current Contract Version
 
 - OpenAPI title: `Soha API`
-- OpenAPI version: `0.2.5`
+- OpenAPI version: `0.2.6`
 - Source artifact: `openapi/soha-api.yaml`
 - Generated artifact: `openapi/soha-api.json`
 - Go artifact package: `github.com/opensoha/soha/contracts/openapi`
 - npm package: `@opensoha/contracts`
 
-This page and the generated index target contract version `0.2.5` (validated against the checked-out Root `../soha/contracts`). Install `@opensoha/contracts@0.2.5` from npm or `github.com/opensoha/soha/contracts@v0.2.5` from the official Go proxy. Legacy source and original release files are preserved in the Root unpublished archive; old repository URLs and import paths may stop resolving after legacy repository deletion.
+This page and the generated index target contract version `0.2.6` (validated against the checked-out Root `../soha/contracts`). Install `@opensoha/contracts@0.2.6` from npm or `github.com/opensoha/soha/contracts@v0.2.6` from the official Go proxy. Legacy source and original release files are preserved in the Root unpublished archive; old repository URLs and import paths may stop resolving after legacy repository deletion.
 
 ## Contract Directory Layout
 

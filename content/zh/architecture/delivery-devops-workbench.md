@@ -1,731 +1,134 @@
-# 应用交付 DevOps 工作台方案
+# 应用交付 DevOps 工作台架构
 
-## 目标
+## 定位与目标
 
-应用交付工作台需要面向开发和测试人员提供一个以应用为核心的 DevOps 操作面。
+Soha 应用交付工作台面向研发、测试、发布与平台运维团队，提供以**应用 → 环境 → 服务**为主路径的全栈持续交付操作面。
 
-它不是单纯的流水线列表，也不是 Kubernetes 资源页面的包装，而是把应用、环境、服务、容器、构建、测试、发布、交付物和运行态证据组织到同一个应用上下文中。
+它不仅管理 Kubernetes 工作负载，而是通过统一控制面抽象，将应用目录、环境策略、多形态服务（Kubernetes 原生工作负载、Helm、Kustomize、GitOps/渐进发布、Docker Compose、虚拟机服务与 App/文件安装包）、动态流程编排、一等测试中心、不可变制品中心与多形态执行平面贯通在同一条可追溯证据链中。
 
-设计参考 Zadig 的产品组织方式：
+## 核心设计原则
 
-- 项目/应用是研发交付的业务单元，聚合服务、环境、构建、测试、工作流和版本。
-- 环境承载一组服务及其配置，是开发联调、测试验证和生产发布的目标空间。
-- 工作流由阶段和任务组成，阶段通常串行推进，阶段内任务可以串行或并发。
-- 构建、部署、测试、发布、通知、配置变更等任务都应成为可编排能力。
+- **唯一控制面漏斗与动态流程解耦**：后台始终保留冻结的 `DeliveryPlan` / `DeliveryBatch` 与 `ExecutionTask` 审计骨架，同时前端与工作流模板支持 `schemaVersion=2` 动态阶段裁剪（开发联调可走极速「构建 → 部署」，生产受保护环境由服务端 `FloorPolicy` 强制兜底，不可绕过）。
+- **单路径发布体验**：日常发版在「应用 → 环境 → 服务」页面内闭环回答四个核心问题——当前生效版本、候选版本与门禁缺口、下一步发布/补测动作、失败后恢复入口；全局各中心负责跨应用检索与治理。
+- **三态事实分离**：严格区分**执行完成（Execution）**、**目标生效（Target Effective）**与**业务验证（Verification）**三层状态。任务退出码为 0 不等于目标已生效，也不等于版本可晋级生产。
+- **实测版本求证**：测试门禁严格区分 `promotion_eligible`（可晋级通过）与 `diagnostic_only`（仅排障）。只有能证实测试实际命中目标候选版本摘要且无期间漂移（ABA）的运行记录才允许放行生产。
+- **正交模型与受控动作**：服务目标将**槽位来源**（`local` / `cross_env_reference` / `unconfigured`）、**执行器类型**与**控制权**（`managed` / `observe_only` / `externally_controlled`）正交拆分，由服务端依据实时权限与状态返回 `allowedActions`，防止对观察态或跨环境引用目标露出误导写按钮。
+- **控制面与执行面物理隔离**：长耗时构建、测试、容器同步、VM 远程发布与渠道分派全部通过 `ExecutionTask` 进入隔离执行平面或独立 `soha-agent` Runner，绝不在 HTTP handler 内联执行。
 
-参考资料：
+## 8 项零拼接词一级导航
 
-- [Zadig 核心概念](https://docs.koderover.com/zadig/cn/Zadig%20v3.4/quick-start/concepts/)
-- [Zadig 项目手册](https://docs.koderover.com/zadig/en/Zadig%20v3.4/project-manual/)
-- [Zadig 环境服务概览](https://docs.koderover.com/zadig/en/Zadig%20v4.0/env/overview/)
-- [Zadig 工作流任务](https://docs.koderover.com/zadig/cn/Zadig%20v4.1/project/workflow-jobs/)
-- [Zadig 构建配置](https://docs.koderover.com/zadig/en/Zadig%20v4.2/project/build/)
+交付工作台收敛为 8 项一级入口，全部入口及内部标签均遵循零「XX与XX」拼接词约束，并保留全部旧书签路由与单项权限自动落位兼容：
 
-soha 不照搬 Zadig 的对象命名。当前控制面已经拥有 `applications`、`application_build_sources`、`application_environments`、`release_targets`、`workflow_templates`、`release_bundles`、`execution_tasks` 和 `execution_logs`，新的设计应优先复用这些对象，并补齐应用服务、容器组件、测试运行和交付物策略。
-
-## 设计原则
-
-- 应用优先：研发和测试从应用进入，而不是从集群、命名空间或流水线进入。
-- 环境分层：开发、测试、预发、生产使用同一绑定模型，但 UI 语义、审批、权限和默认动作不同。
-- 服务可见：一个应用可以包含多个服务，每个服务可以包含多个容器、端口、配置、构建来源和部署目标。
-- 交付物不可变：一次构建或组合发布产出的镜像、包、SBOM、测试报告和部署证据应沉淀为可追踪交付物。
-- DAG 编排：CI/CD 流程使用显式 DAG 描述依赖、并发、失败分支、审批和回滚，不用隐式前端步骤拼装。
-- 开发自助：开发人员可以围绕自己的服务触发构建、部署开发环境、查看日志和回滚。
-- 测试闭环：测试人员可以按环境和版本查看待测内容、触发测试、确认报告并推动升级。
-- 平台守边界：API 服务只做控制面编排，真实构建、测试、发布动作进入执行平面或 runner，不在 Gin handler 中直接执行长任务。
-
-## 用户视角
-
-### 开发视角
-
-开发人员的主路径：
-
-1. 进入应用中心，选择自己负责的应用。
-2. 在应用详情中选择服务组件，例如 `api`、`worker`、`frontend`。
-3. 选择代码分支、提交、构建来源和镜像标签策略。
-4. 触发 CI：拉代码、构建镜像、单测、扫描、产出交付物。
-5. 将产物部署到开发环境或联调环境。
-6. 查看服务运行状态、Pod、日志、事件、最近执行任务和失败原因。
-7. 必要时重试、回滚、重启服务或只更新某个容器镜像。
-
-开发页面需要强调：
-
-- 我的应用和我的服务。
-- 最近提交、最近构建和当前环境版本。
-- 快速构建、快速部署、日志和失败诊断。
-- 环境差异，例如开发环境使用临时分支，测试环境使用候选版本。
-
-### 测试视角
-
-测试人员的主路径：
-
-1. 进入测试环境矩阵，查看每个应用在 `test`、`sit`、`uat` 等环境的当前版本。
-2. 选择待测应用环境，查看本次变更包含哪些服务、镜像、提交、配置和数据库变更。
-3. 触发测试工作流，包括接口测试、UI 自动化、冒烟、性能基线或人工验证任务。
-4. 查看测试报告、失败用例、关联日志、环境健康和阻塞项。
-5. 将验证通过的 Release Bundle 标记为可升级，或退回开发修复。
-6. 在需要时创建缺陷、补充验证说明或冻结环境。
-
-测试页面需要强调：
-
-- 环境维度优先，其次才是服务维度。
-- 一个环境当前正在验证哪个 Release Bundle。
-- 测试任务、测试报告和环境健康必须能追溯到服务和容器镜像。
-- 测试通过不是发布成功的替代品，而是后续预发或生产发布的质量门禁输入。
-
-## 信息架构
-
-应用交付工作台建议收敛为以下一级/二级页面。
-
-| 页面 | 面向角色 | 目的 |
+| 一级入口 | 路由 | 内部结构与定位 |
 | --- | --- | --- |
-| 应用中心 | 开发、测试、发布 | 以应用卡片和列表进入交付上下文 |
-| 应用详情 | 开发、测试 | 应用总览、服务、环境、流水线、交付物、测试报告 |
-| 服务组件 | 开发 | 管理应用下的服务、容器、端口、构建来源和部署目标 |
-| 环境矩阵 | 测试、发布 | 按环境查看应用版本、服务状态、测试状态和升级门禁 |
-| CI/CD 工作流 | 开发、测试、平台 | 维护可复用 DAG 模板和应用环境绑定使用的流程 |
-| 交付物中心 | 开发、测试、发布 | 查看 Release Bundle、镜像、包、报告、SBOM 和部署证据 |
-| 执行任务 | 平台、开发 | 查看 runner/job 执行状态、日志、心跳、取消和重试 |
-| 流程审批节点 | 发布、平台 | 在发布流程模板中管理测试升级、预发、生产发布等门禁 |
+| 总览 | `/delivery/overview` | 跨应用交付态势、待处理门禁与异常线索聚合 |
+| 应用中心 | `/applications` | 日常交付主入口：应用目录、环境切换、单路径发布就绪条与自适应服务首屏 |
+| 工作流中心 | `/workflows` | 动态交付工作流定义、DAG 编排、自动触发与批次运行 |
+| 测试中心 | `/delivery/testing` | 三视图一等测试平台：`测试计划` / `执行记录` / `质量门禁` |
+| 交付记录 | `/execution-history` | `交付批次`、`发布记录`、`构建记录`、`执行任务` 与异常排障 |
+| 制品中心 | `/delivery/artifacts` | `版本包`（多文件清单与签名）、`制品清单`（`sha256` 反查与受权下载）、`渠道分发` |
+| 模板中心 | `/delivery/templates` | 版本化 `构建模板`、`部署模板`、`流程模板`，以及清晰标注为初始化脚手架的 `应用蓝图` |
+| 基础设施 | `/delivery/infrastructure` | `环境目录`（含平台 `FloorPolicy`）、`镜像仓库`、`运行器池`（受控 Runner 身份与签名公钥） |
 
-现有页面可以这样归位：
+> 兼容承诺：旧深链（如 `/delivery/analysis`、`/releases`、`/build-templates`、`/deployment-templates`、`/workflow-templates`、`/delivery/blueprints`、`/delivery/environments`、`/registries`、`/delivery/release-bundles`）继续有效并透传查询参数；仅持单项权限的用户通过旧书签或聚合入口访问时，自动落位到其有权限查看的标签页而不触发 403。
 
-- `/applications` 继续作为应用中心。
-- `/applications/:applicationId` 扩展为应用详情工作台。
-- `/delivery/environments` 作为平台环境只读目录；应用环境绑定只在应用详情维护，`/application-environments` 暂留只读兼容索引。
-- `/workflow-templates` 继续作为 DAG 模板管理面。
-- `/delivery/release-bundles` 作为交付物中心的控制面列表。
-- `/delivery/execution-tasks` 作为执行任务和日志查看面。
-- `/release-board` 演进为环境矩阵或发布矩阵。
+## 动态工作流与不可绕过的 FloorPolicy
 
-## 核心对象模型
+### 动态阶段编排（`schemaVersion=2`）
 
-### 已有对象
+- 工作流配方支持 `schemaVersion=2`（完全兼容既有 `schemaVersion=1` 存量模板与历史运行），支持按环境按需组合 `build`、`test_plan`、`preflight`、`approval`、`deploy`、`health` 阶段。
+- 省略 `health` 阶段时，部署完成即可正常终结；后台 `compileDeliveryDAG` 仍会为每次部署冻结不可变的 `DeliveryPlan` 与目标快照，保证事后可审计与可回滚。
 
-| 对象 | 当前职责 | 方案中的定位 |
+### 两级合并的不可绕过下限（`FloorPolicy`）
+
+`FloorPolicy` 在**平台环境目录**（`delivery_environments.floor_policy`）与**应用环境绑定**（`application_environments.release_policy.floorPolicy`）两级声明并取并集，强制在计划生成、计划确认与执行前由服务端统一裁决：
+
+| 字段 | 作用层级 | 语义 |
 | --- | --- | --- |
-| `applications` | 应用注册、仓库元数据、构建来源聚合 | 应用级入口和权限/归属边界 |
-| `application_build_sources` | 应用的多构建来源 | 服务或应用级 CI 输入来源 |
-| `application_environments` | 应用与环境的绑定 | 环境级交付策略、工作流模板和目标集合 |
-| `release_targets` | 集群、命名空间、工作负载、容器目标 | 服务容器部署目标，可继续扩展 group/wave/region |
-| `workflow_templates` | DAG 模板定义 | CI/CD 编排模板 |
-| `release_bundles` | 不可变交付版本包 | 应用或服务组合版本 |
-| `execution_tasks` | 执行平面任务 | 构建、测试、部署、扫描、通知等任务实例 |
-| `execution_logs` | 执行日志 | 工作流和任务的证据流 |
-| `workflow_approvals` | 流程审批记录 | 发布流程 `manual_approval` 节点的审批决策和关联元数据 |
+| `requirePreflight` | 平台环境 / 应用环境 | 禁止跳过干跑或配置预检 |
+| `requireApproval` | 平台环境 / 应用环境 | 强制人工审批，生产环境默认强制开启 |
+| `requireSignedBundle` | 平台环境 / 应用环境 | 强制版本包具备经 `delivery_signing_keys` Ed25519 公钥校验通过的密码学签名 |
+| `requiredTestPlanKeys` | 平台环境（跨应用稳定键） | 按稳定 `plan_key`（如 `smoke`）声明必选测试，应用环境继承并解析冻结为具体 `id + version` |
+| `requiredTestPlanIds` | 应用环境 | 声明该应用环境下必选的精确测试计划 ID |
+| `allowedTestSourceEnvIds` | 应用环境 | 显式声明允许跨环境采信的测试来源环境（例如允许生产环境采信 `test` 环境且与候选包摘要一致的可晋级证据） |
 
-### 新增建议对象
+服务端同时区分两类阻断错误码：
 
-#### 应用服务 `application_services`
+- `floor_policy_tightened`：计划创建或审批后环境策略被收紧，提示重新生成交付计划。
+- `floor_policy_evidence_missing`：策略未变但缺少必选测试或签名证据，引导补跑测试或完成签名。
+- 历史直调写入口 `POST /api/v1/releases/trigger` 已受 `FloorPolicy` 拦截保护，配置了强制下限或审批保护的环境禁止绕过交付计划直接改写工作负载。
 
-应用服务是应用内可独立构建、测试、部署和观测的最小业务组件。
+## 正交服务模型与自适应服务首屏
 
-建议字段：
+### 正交三轴与确定性端点解析
 
-- `id`
-- `application_id`
-- `key`
-- `name`
-- `description`
-- `service_kind`: `kubernetes_workload`、`helm_release`、`external_service`、`job`
-- `owner_team`
-- `repository_provider`
-- `repository_project_id`
-- `repository_path`
-- `default_branch`
-- `build_source_id`
-- `enabled`
-- `metadata`
+单环境下的服务目标由三个正交维度共同表达，并由服务端输出 `allowedActions`：
 
-说明：
+1. **槽位来源**：`local`（本环境独立目标）、`cross_env_reference`（跨环境引用，绝不露出「申请接管」）、`unconfigured`（未配置）。
+2. **目标执行器**：覆盖 `deployment_image`、`manifest_ssa`（YAML/Kustomize/GitOps/Argo Rollouts/Operator）、`helm_release`、`docker_compose`、`vm_package`、`artifact_publish`。
+3. **控制权**：`managed`（完全托管）、`observe_only`（只读观察，须经专用 `PUT .../ownership` CAS 接口并校验集群资源 `UID` 后方可接管）、`externally_controlled`（受外部控制器管控）。
 
-- 单体应用可以只有一个服务。
-- 微服务应用可以包含多个服务。
-- 一个服务可以复用应用级仓库，也可以覆盖自己的仓库和构建来源。
-- 服务不直接等于 Kubernetes Deployment。Deployment 是某个环境中的运行目标。
+`${{ envRef.* }}` 变量引用与测试中心 Runner 共用同一确定性端点解析器，统一投影 Kubernetes（`Service` / `Ingress` / `Gateway API`）、Docker Compose（映射端口与代理域名）、VM 主机与 App 渠道地址。无端点服务（如纯 `CronJob`）明确标记无端点；多端点服务要求通过 `${{ envRef.<env>.<svc>.endpoints.<name> }}` 精确选择，避免隐式随机挑选。
 
-#### 服务容器 `application_service_containers`
+### 自适应服务详情标签
 
-服务容器描述服务内需要被构建、发布或观测的容器单元。
+服务页顶部提供单路径**发布就绪条**（同源消费服务端实时观测版本与只读门禁裁决，不自行在前端推断假绿灯），主体按服务执行器自适应呈现首屏标签（全部保留 `?serviceTab=` 历史深链兼容）：
 
-建议字段：
-
-- `id`
-- `service_id`
-- `name`
-- `image_repository`
-- `default_tag_template`
-- `dockerfile_path`
-- `build_context_dir`
-- `runtime_ports`
-- `env_schema`
-- `resource_profile`
-- `health_check`
-- `metadata`
-
-说明：
-
-- 一个服务可包含 `main`、`sidecar`、`init` 等多个容器。
-- CI 任务产出的镜像应绑定到具体容器，而不是只绑定到应用。
-- 发布时允许只更新某个服务的某个容器。
-
-#### 环境服务实例 `application_environment_services`
-
-环境服务实例表示某个服务在某个应用环境中的配置和状态。
-
-建议字段：
-
-- `id`
-- `application_environment_id`
-- `service_id`
-- `desired_version`
-- `current_version`
-- `config_profile_id`
-- `variable_set`
-- `deploy_order`
-- `enabled`
-- `metadata`
-
-说明：
-
-- 同一个应用服务在 `dev`、`test`、`prod` 环境可以有不同变量、目标、资源规格和发布策略。
-- 环境服务实例是测试人员理解“当前环境包含哪些服务版本”的关键对象。
-
-#### 服务部署目标 `application_service_targets`
-
-可以逐步从 `release_targets` 扩展或派生，不急于替换现表。
-
-建议语义：
-
-- 绑定 `application_environment_service_id`
-- 指向 `cluster_id`、`namespace`、`workload_kind`、`workload_name`、`container_name`
-- 保留 `targetKind`、`executorKind`、`groupKey`、`waveKey`、`regionKey`、`configRef`
-
-说明：
-
-- `release_targets` 当前已经能表达 Deployment 容器目标。
-- 新对象的意义是把目标从“应用环境”进一步下沉到“服务环境实例”。
-- 初期可以保持后端兼容：没有服务实例时继续使用 `release_targets`。
-
-#### 测试配置 `test_plans`
-
-测试配置描述可复用测试能力。
-
-建议字段：
-
-- `id`
-- `application_id`
-- `service_id`
-- `key`
-- `name`
-- `test_kind`: `unit`、`api`、`ui`、`smoke`、`performance`、`security`
-- `runner_kind`: `ci_agent_runner`、`k8s_job_runner`、`external`
-- `command`
-- `repository_ref`
-- `variable_schema`
-- `report_pattern`
-- `enabled`
-
-#### 测试运行 `test_runs`
-
-测试运行记录一次测试执行和报告。
-
-建议字段：
-
-- `id`
-- `application_id`
-- `application_environment_id`
-- `service_id`
-- `release_bundle_id`
-- `execution_task_id`
-- `test_plan_id`
-- `status`
-- `summary`
-- `report_artifact_id`
-- `started_at`
-- `finished_at`
-
-说明：
-
-- 测试运行必须能关联 Release Bundle、服务、环境和执行任务。
-- 测试报告作为交付物进入统一交付物中心。
-
-#### 交付物策略 `artifact_policies`
-
-交付物策略定义产物命名、保留、晋级和准入。
-
-建议字段：
-
-- `id`
-- `key`
-- `name`
-- `versioning_mode`
-- `retention_days`
-- `required_artifact_kinds`
-- `promotion_gates`
-- `signing_required`
-- `sbom_required`
-- `metadata`
-
-## 环境模型
-
-环境从应用中心内维护，不再依赖独立的全局环境主数据页面。每个应用可以用自己的环境标签组织交付策略和运行态绑定。
-
-| 层级 | 对象 | 说明 |
+| 服务形态 | 默认首屏标签 | 关键能力 |
 | --- | --- | --- |
-| 应用环境标签 | `application_environments.environment_id` / `environment_key` | 应用内定义 `dev`、`test`、`sit`、`uat`、`pre`、`prod` 等标签，不要求预先维护全局环境记录 |
-| 应用环境绑定 | `application_environments` | 某个应用在某个环境标签中的交付策略、工作流模板、构建策略、发布策略和目标集合 |
-| 环境服务实例 | `application_environment_services` | 某个服务在某个应用环境中的启用状态、变量、当前版本和目标集合 |
-| 服务部署目标 | `release_targets` 或 `application_service_targets` | 指向真实 Kubernetes 工作负载、容器或其他执行目标 |
-
-推荐环境语义：
-
-| 环境 | 默认动作 | 审批 | 典型用户 | 版本来源 |
-| --- | --- | --- | --- | --- |
-| `dev` | 构建并部署 | 默认不需要 | 开发 | 分支、提交、临时镜像 |
-| `test` / `sit` | 部署并测试 | 可选 | 测试 | 候选 Release Bundle |
-| `uat` | 验收验证 | 通常需要 | 测试、业务 | 测试通过的 Release Bundle |
-| `pre` | 预发布 | 需要 | 发布、运维 | 待上线 Release Bundle |
-| `prod` | 正式发布 | 必须需要 | 发布、运维 | 已审批 Release Bundle |
-
-前端用语要求：
-
-- `dev/test/pre` 可以显示为“部署”，即使底层仍使用同一个 orchestration 模型。
-- `prod` 应显示为“发布”，并突出审批、窗口、回滚和审计。
-- 测试环境的主入口是“当前待测版本”和“测试结论”，不是单纯 Pod 状态。
-
-## 多服务与容器设计
-
-应用详情应新增服务组件视图。
-
-服务组件卡片建议展示：
-
-- 服务名、负责人、语言、仓库、默认分支。
-- 当前各环境版本：`dev`、`test`、`uat`、`prod`。
-- 容器列表：容器名、镜像仓库、当前镜像、最近构建、健康检查。
-- 运行目标：集群、命名空间、工作负载、容器名。
-- 快捷动作：构建、部署到开发、部署到测试、查看日志、查看事件、回滚。
-
-服务详情建议分为：
-
-- 总览：最近构建、最近部署、当前环境状态。
-- 容器：镜像、Dockerfile、构建上下文、端口、环境变量 schema。
-- 构建：构建来源、构建模板、构建参数、最近构建记录。
-- 环境：每个环境的变量、目标、当前版本、部署策略。
-- 测试：关联测试配置、最近测试运行、报告。
-- 运行态：Deployment、Pod、Service、Ingress、事件和日志。
-
-容器更新规则：
-
-- CI 构建产物绑定到 `service + container`。
-- CD 部署节点从 Release Bundle 选择目标容器镜像。
-- 如果一个服务有多个容器，DAG 必须允许只构建或只更新其中一部分。
-- Sidecar 和 init container 默认不作为独立服务，但可以成为服务下的容器条目。
-
-## CI/CD DAG 编排
-
-现有 `workflow_templates.definition` 已支持 `release_dag`，前端已有 DAG 编辑器。后续应把 DAG 从“发布流程模板”扩展为“CI/CD 工作流模板”。
-
-### DAG 结构
-
-推荐结构：
+| Kubernetes / Helm / GitOps / Operator | `Pods` / `指标` / `资源关系` / `配置` / `构建` / `测试` / `记录` | 实时 Pod 卡片、容器日志与终端、资源关系图、五类原生受控写动作（按 `allowedActions` 与 RBAC 裁剪） |
+| Docker Compose | `容器` / `配置` / `构建` / `测试` / `记录` | 容器运行状态、镜像摘要、重启次数、映射端口与域名端点、受权限门控的日志与终端入口、受控配置文件制品挂载 |
+| 虚拟机服务（`vm_package`） | `主机实例` / `配置` / `构建` / `测试` / `记录` | 双通道（`ssh_relay` / `vm_agent`）主机矩阵、逐主机三态（`已切换` / `仍在旧版` / `结果未知`）、脱敏命令变更预览与精准恢复动作 |
+| App / 文件发行包（`artifact_publish`） | `渠道版本` / `配置` / `构建` / `测试` / `记录` | 当前各渠道生效版本、`等待渠道确认` 徽章、渠道实际选用文件 `sha256` 清单、签名徽章与受权下载 |
 
-```json
-{
-  "schemaVersion": 3,
-  "mode": "delivery_dag",
-  "inputs": [],
-  "nodes": [],
-  "edges": []
-}
-```
-
-节点公共字段：
-
-- `id`
-- `type`
-- `name`
-- `timeoutSeconds`
-- `continueOnFailure`
-- `dependsOn`
-- `runPolicy`: `always`、`on_success`、`on_failure`
-- `serviceSelector`
-- `environmentSelector`
-- `config`
+## 一等测试中心与实测版本证明
 
-边公共字段：
-
-- `source`
-- `target`
-- `condition`: `success`、`failure`、`always`
-
-### 节点类型
-
-建议从以下节点类型扩展：
-
-| 类型 | 作用 | 产出 |
-| --- | --- | --- |
-| `checkout` | 拉取代码或固定提交 | 源码快照 |
-| `build_image` | 构建服务容器镜像 | 镜像交付物 |
-| `build_package` | 构建二进制、前端包或 Helm 包 | 文件交付物 |
-| `unit_test` | 单元测试 | 测试报告 |
-| `code_scan` | 代码扫描、安全扫描 | 扫描报告 |
-| `package_bundle` | 组合多服务产物为 Release Bundle | Release Bundle |
-| `deploy_service` | 部署一个或多个服务 | 部署记录 |
-| `deploy_environment` | 按环境服务编排部署 | 部署记录集合 |
-| `wait_rollout` | 等待 Kubernetes rollout | rollout 证据 |
-| `smoke_test` | 冒烟测试 | 测试运行 |
-| `api_test` | 接口自动化测试 | 测试报告 |
-| `performance_test` | 性能测试 | 性能报告 |
-| `manual_approval` | 人工审批 | 审批记录 |
-| `promote_bundle` | 晋级 Release Bundle | 晋级记录 |
-| `rollback` | 回滚服务或环境 | 回滚记录 |
-| `notify` | 通知 IM、邮件或 webhook | 通知记录 |
-| `http_callback` | 调用外部系统 | 外部回执 |
-
-现有节点兼容关系：
-
-- `build` 可兼容为 `build_image`。
-- `deploy_update_image` 可兼容为 `deploy_service`。
-- `check_http`、`smoke_test`、`manual_approval`、`notify`、`rollback_to_previous` 保持语义。
-
-### 典型开发流水线
-
-适用于分支开发和联调环境。
-
-1. `checkout`
-2. `build_image`，可对多个服务并行执行。
-3. `unit_test`
-4. `deploy_service` 到 `dev`
-5. `wait_rollout`
-6. `smoke_test`
-7. `notify`
-
-特点：
-
-- 默认不需要审批。
-- 允许开发只选择一个服务执行。
-- 产物可以是临时 Bundle，但仍要记录镜像、提交和任务日志。
-
-### 典型测试流水线
-
-适用于测试环境验证。
-
-1. `package_bundle`
-2. `deploy_environment` 到 `test`
-3. `wait_rollout`
-4. `api_test` 和 `ui_test` 并行。
-5. `performance_test` 可选。
-6. `manual_approval` 或测试确认。
-7. `promote_bundle` 到 `uat` 或 `pre`。
-
-特点：
-
-- 以 Release Bundle 为输入，不建议直接选择任意分支部署。
-- 测试报告是门禁输入。
-- 失败时可进入 `rollback` 或 `notify` 分支。
-
-### 典型生产发布流水线
-
-适用于生产变更。
-
-1. `manual_approval`
-2. `promote_bundle`
-3. `deploy_environment` 到 `prod`，按 `groupKey`、`waveKey`、`regionKey` 分批。
-4. `wait_rollout`
-5. `smoke_test`
-6. `create_silence` 或解除静默。
-7. `notify`
-8. 失败分支进入 `rollback`。
-
-特点：
-
-- 必须有审批、审计、操作日志和发布窗口。
-- `release_targets` 的 `groupKey`、`waveKey`、`regionKey` 应用于分组、波次和地域编排。
-- 生产发布不应允许浏览器临时拼接目标。
-
-## 交付物设计
-
-Release Bundle 是交付版本的主对象。
-
-一个 Release Bundle 可以包含：
-
-- 镜像：`image`，带 registry、repository、tag、digest。
-- 文件包：`package`，例如 tar、zip、jar、前端静态包。
-- Helm Chart 或 Kustomize 输出。
-- Kubernetes manifest 渲染结果。
-- SBOM。
-- 签名和摘要。
-- 测试报告。
-- 扫描报告。
-- 部署证据：rollout、Pod 状态、事件摘要。
-
-建议 Bundle 结构：
-
-```json
-{
-  "applicationId": "app-1",
-  "version": "2026.05.23-001",
-  "services": [
-    {
-      "serviceId": "svc-api",
-      "containers": [
-        {
-          "name": "api",
-          "image": "registry.example.com/app/api:20260523-abc",
-          "digest": "sha256:..."
-        }
-      ],
-      "source": {
-        "repo": "group/app",
-        "branch": "feature/demo",
-        "commit": "abc123"
-      }
-    }
-  ],
-  "artifacts": [],
-  "quality": {
-    "testRunIds": [],
-    "scanRunIds": []
-  }
-}
-```
-
-交付物页面必须支持：
-
-- 按应用、环境、服务、状态筛选。
-- 查看 Bundle 中每个服务和容器的镜像。
-- 查看生成该产物的 DAG、执行任务和日志。
-- 查看测试、扫描、审批、部署证据。
-- 对通过质量门禁的 Bundle 执行晋级或发布。
-
-## API 设计方向
-
-建议新增或扩展 API。
-
-### 应用服务
-
-- `GET /api/v1/applications/:applicationID/services`
-- `POST /api/v1/applications/:applicationID/services`
-- `GET /api/v1/applications/:applicationID/services/:serviceID`
-- `PUT /api/v1/applications/:applicationID/services/:serviceID`
-- `DELETE /api/v1/applications/:applicationID/services/:serviceID`
-- `GET /api/v1/applications/:applicationID/services/:serviceID/runtime`
-
-### 环境服务
-
-- `GET /api/v1/application-environments/:applicationEnvironmentID/services`
-- `PUT /api/v1/application-environments/:applicationEnvironmentID/services`
-- `GET /api/v1/application-environments/:applicationEnvironmentID/services/:serviceID/detail`
-
-### 测试
-
-- `GET /api/v1/delivery/test-plans`
-- `POST /api/v1/delivery/test-plans`
-- `PUT /api/v1/delivery/test-plans/:testPlanID`
-- `DELETE /api/v1/delivery/test-plans/:testPlanID`
-- `GET /api/v1/delivery/test-runs`
-- `GET /api/v1/delivery/test-runs/:testRunID`
-- `POST /api/v1/delivery/test-runs`
-
-### 交付物
-
-现有 `release_bundles` 和 `execution_tasks.artifacts[]` 可先复用。后续可新增：
-
-- `GET /api/v1/delivery/artifacts`
-- `GET /api/v1/delivery/artifacts/:artifactID`
-- `POST /api/v1/delivery/release-bundles/:bundleID/promote`
-
-### 工作流
-
-当前 `workflow_templates.definition` 可以兼容新 schema。建议新增：
-
-- `POST /api/v1/workflows/preview-dag`
-- `POST /api/v1/workflows/:workflowTemplateID/validate`
-- `POST /api/v1/workflows/:workflowTemplateID/run`
-- `POST /api/v1/workflow-runs/:workflowRunID/cancel`
-- `POST /api/v1/workflow-runs/:workflowRunID/retry-node`
-
-## 后端分层
-
-推荐模块归属：
-
-- `internal/application/app`
-  - 应用和应用服务编排。
-  - 服务仓库、构建来源、容器定义校验。
-- `internal/application/delivery`
-  - 应用详情聚合。
-  - 环境矩阵聚合。
-  - 服务运行态聚合。
-- `internal/application/workflow`
-  - DAG 校验、运行、节点状态推进。
-  - 节点到 execution task 的转换。
-- `internal/application/build`
-  - 构建节点执行入口。
-  - 镜像和包交付物元数据回填。
-- `internal/application/release`
-  - 部署、发布、回滚节点执行入口。
-  - Kubernetes 目标更新和发布记录。
-- `internal/application/execution`
-  - runner claim、callback、heartbeat、取消、重试、日志和 artifact 归一。
-- `internal/application/test`
-  - 测试配置、测试运行、测试报告归档。
-- `internal/repository/application`
-  - 应用服务和服务容器持久化。
-- `internal/repository/delivery`
-  - Bundle、execution task、artifact。
-- `internal/repository/test`
-  - test plan 和 test run。
-
-控制面规则：
-
-- HTTP handler 只做 request/response 和 principal 解析。
-- 应用服务、环境服务、DAG 运行语义放在 application 层。
-- 构建、测试、扫描、部署长任务只能进入 execution plane。
-- 回调必须通过 `internal/application/execution`，不能绕过统一任务状态同步。
-
-## 前端页面设计
-
-### 应用中心
-
-列表字段：
-
-- 应用名、应用分组、负责人、服务数、环境数、最近 Bundle、最近执行状态。
-- 开发环境状态、测试环境状态、生产版本。
-- 快捷入口：详情、构建、环境矩阵、交付物。
-
-筛选：
-
-- 我的应用。
-- 应用分组。
-- 语言/技术栈。
-- 环境状态。
-- 最近失败。
-
-### 应用详情
-
-推荐 tabs：
-
-- 总览：应用健康、环境版本、最近执行、质量门禁。
-- 服务：多服务列表和服务详情入口。
-- 环境：应用环境矩阵。
-- 流水线：绑定的 DAG 模板和最近运行。
-- 交付物：Release Bundle 和 artifact。
-- 测试：测试计划、测试运行和报告。
-- 变更：提交、部署、审批、审计和操作日志。
-
-### 服务详情
-
-推荐布局：
-
-- 左侧服务元数据和环境选择。
-- 中间容器、构建、部署目标和测试配置。
-- 右侧最近任务、日志、事件和失败诊断。
-
-### 环境矩阵
-
-环境矩阵按环境列、应用/服务行展示：
-
-- 当前版本。
-- 目标版本。
-- 部署状态。
-- 测试状态。
-- 门禁状态。
-- 最近失败节点。
-
-测试人员可以从矩阵进入某个应用环境详情，查看待测 Bundle 的服务清单和报告。
-
-### DAG 编辑器
-
-现有 React Flow 编辑器继续保留，但需要新增：
-
-- 节点库按 CI、CD、测试、质量、安全、通知分类。
-- 节点输出声明，例如 `image`、`package`、`testReport`、`bundle`。
-- 节点输入绑定，例如来自前置节点、运行时输入或环境绑定。
-- 服务选择器，支持全部服务、指定服务、运行时选择。
-- 环境选择器，支持绑定环境、运行时选择、固定环境。
-- 分支条件和失败处理。
-- DAG 校验结果面板。
-
-## 权限与范围
-
-建议权限键：
-
-- `delivery.applications.view`
-- `delivery.applications.manage`
-- `delivery.application-services.view`
-- `delivery.application-services.manage`
-- `delivery.application-environments.view`
-- `delivery.application-environments.manage`
-- `delivery.workflow-templates.view`
-- `delivery.workflow-templates.manage`
-- `delivery.workflow-runs.execute`
-- `delivery.workflow-runs.cancel`
-- `delivery.release-bundles.view`
-- `delivery.release-bundles.promote`
-- `delivery.test-plans.view`
-- `delivery.test-plans.manage`
-- `delivery.test-runs.execute`
-- `delivery.test-runs.view`
-
-范围规则：
-
-- 应用归属分组、团队和环境标签范围。
-- 开发人员默认可操作 `dev` 和个人/团队授权环境。
-- 测试人员默认可操作 `test`、`sit`、`uat` 测试相关动作，但不直接拥有生产发布权。
-- 生产发布、回滚和发布流程审批节点变更必须独立授权。
-
-## 迭代路线
-
-### Phase 1：应用服务建模
-
-- 新增应用服务和服务容器模型。
-- 应用详情新增服务 tab。
-- 服务与现有 build source、release target 建立映射。
-- Release Bundle 展示服务/容器级 artifact。
-
-### Phase 2：环境服务和测试闭环
-
-- 新增环境服务实例。
-- Release board 演进为环境矩阵。
-- 新增 test plan 和 test run。
-- 测试报告进入 artifact 视图。
-
-### Phase 3：CI/CD DAG 升级
-
-- `workflow_templates.definition` 升级为 `delivery_dag` schema。
-- DAG 节点支持输入/输出声明。
-- 工作流运行支持服务选择、环境选择和节点重试。
-- 构建、测试、部署节点统一进入 execution task。
-
-### Phase 4：交付物晋级和生产发布
-
-- Release Bundle promote API。
-- 环境晋级门禁。
-- 按 group/wave/region 的生产发布编排。
-- 生产回滚、审计、操作日志和通知闭环。
-
-### Phase 5：智能诊断与效能
-
-- 将执行日志、测试报告、Kubernetes 事件和监控指标接入 AI 工作台。
-- 生成失败根因摘要、瓶颈节点、服务质量趋势和环境稳定性报告。
-- 提供测试环境占用、构建耗时和发布成功率分析。
-
-## 与现有实现的兼容策略
-
-- `applications` 继续作为应用入口，不拆成项目对象。
-- `application_build_sources` 保留应用级构建来源，同时允许服务覆盖。
-- `application_environments` 继续作为应用和环境的主绑定对象。
-- `release_targets` 继续服务于当前 Deployment 容器目标，新增服务目标时做兼容映射。
-- `workflow_templates.definition` 保留旧 `release_dag` 兼容解析，新增 `delivery_dag` 不破坏历史模板。
-- `release_bundles` 继续作为不可变版本包，artifact 明细从 execution task result 逐步正规化。
-- `execution_tasks` 继续作为执行平面统一任务，不为构建、测试、部署各造一套任务状态机。
-
-## 非目标
-
-- 不把 soha 改造成 GitOps-only 平台。
-- 不让前端直接拼 Kubernetes manifest 作为主要发布路径。
-- 不在 API handler 内执行构建、测试、扫描或部署长任务。
-- 不把测试报告只作为 execution log 文本保存。
-- 不把生产发布简化为普通开发环境部署按钮。
-- 不要求第一阶段支持所有发布策略，先稳定应用、环境、服务、容器、DAG 和交付物主线。
+测试中心（`/delivery/testing`）以 `delivery_test_plans` 与 `delivery_test_runs` 为核心数据对象，支持独立触发与工作流 `test_plan` 节点两条路径：
+
+- **支持的测试类型**：`unit`、`api`、`ui`、`smoke`、`performance`、`security` 及 `manual_checklist`（人工核验强制要求 `submittedBy != approver`）。
+- **报告解析与安全沙箱**：原生解析 JUnit XML（防御 XXE 实体注入）与 Soha JSON 结构化报告；零用例或全部跳过禁止产出 `promotion_eligible`；HTML/Allure 报告仅在受严格 CSP 约束的沙箱内预览。
+- **共享上传票据与任务隔离**：测试报告上传票据归属 `execution` 共享层（绑定 `execution_attempt`、任务态与体积上限）；`test_plan` 任务结果严格与不可变 `ReleaseBundle` 隔离，绝不回写篡改版本包状态。
+- **防错配实测版本证明（`observed_target_proof`）**：
+  - 服务端在测试窗口内直接采样集群就绪 Pod 的容器真实运行摘要（`ImageID`）及 Helm/Deployment `generation`/`observedGeneration`/资源 `UID`/`referenceId`，按 `(service, target, container)` 逐项比对，检测窗口内重发漂移（ABA）。
+  - 若目标环境实测运行 `v1` 而测试表单选定候选包 `v2`，即使全部用例通过，结论也强制降级为 `diagnostic_only`，生产门禁拒绝放行；人工直传报告正文同样仅得 `diagnostic_only`。
+
+## 非容器不可变制品与密码学验签
+
+工作台已解除构建与交付链路对容器镜像（OCI）的单一假设，通过统一 `BuildSourceConfig.artifactOutputSpec` 支持三类输出：
+
+- **`oci_image`**：保持 Dockerfile、平台构建模板、Buildpacks 与外部 GitLab 流水线既有路径 100% 兼容。
+- **`file_artifact` 与 `app_package`**：支持无 Dockerfile 与无容器定义的二进制、静态包、安装包与多架构产物构建；冻结不可变 `packageFiles[]` 清单及确定性 `manifestDigest`。
+- **防伪造上传与 2 GiB 分片直传**：Runner 通过短期上传票据执行单流 O(1) 或分片流式直传至受控对象存储；回调阶段服务端核对已落盘对象与实算 `sha256`，凡伪造摘要、未上传或路径穿越一律判 `failed (invalid_artifact)` 且绝不将版本包置为 `ready`。
+- **受控 Runner 身份与签名密钥擦除**：管理员在 `delivery_runner_identities` 登记可信 `agentId` 与标签，携带签名 `SecretLease` 的任务仅派发给受控登记 Runner；独立 `soha-agent` 以 `0600` 权限临时落盘签名凭据，任务结束或异常中止时强制覆零擦除。
+- **真 Ed25519 验签与反向溯源**：通过 `delivery_signing_keys` 管理 Ed25519 公钥并执行真密码学验签；支持按多文件 `manifestDigest` 无重构跨环境/跨渠道晋级，以及输入任意已发出文件 `sha256` 反向追溯构建、测试、审批与渠道发布记录。
+
+## 多形态目标交付（Compose / VM / App 渠道）
+
+### Docker Compose 运行态融合与受控配置挂载
+
+- 服务详情通过 `GET .../compose-runtime` 只读投影容器状态、镜像摘要、重启次数与暴露端口/域名，严格复用 `docker.projects.view` 与应用环境读权限。
+- `DockerDeliveryConfiguration.configFileMounts` 支持从已校验的 `file_artifact` 版本包挂载受控配置文件，在计划阶段冻结逐文件 `sha256`，严拒路径穿越、符号链接与覆写 `.env`。
+
+### 虚拟机服务双通道（`ssh_relay` + `vm_agent`）与部分成功恢复
+
+- **同一冻结配置，双通道执行**：`VMDeliveryConfiguration` 在出计划阶段按每台主机冻结具体通道（`ssh_relay` 复用 `virtualization/ssh_command` 受控 SSH 中转，`vm_agent` 由独立 `soha-agent` 本机执行），绝不在执行期残留 `auto`。
+- **命令权限隔离与排他锁**：修改 `unpackCommand`、`preSwitchCommands`、`reloadCommand`、`healthCheck.command` 必须具备独立权限 `virtualization.vm-access.update`，递增 `commandRevision` 并在审批与执行前展示脱敏 diff 及校验 `expectedCommandRevision`；数据库部分唯一索引强制 `(vmId, deployDir)` 互斥锁。
+- **原子切换与逐主机恢复**：两通道均在核验 `sha256` 后再解压并原子切换 `current` 软链（`vm_agent` 使用 `os.OpenRoot` 与 `os.Rename` 且拦截 tar/zip-slip）；分波次发布发生失联或探针失败时，逐主机如实呈现 `switched` / `unchanged` / `unknown`，取消支持 `cancel_requested → canceled / unknown` 兜底，并可精准执行 `reprobe`（补查未知主机）、`retry_failed_hosts`（存在 `unknown` 主机时阻断盲目重试）与 `create_rollback_plan`（仅回滚 `switched` 主机）。
+
+### App 安装包多渠道分发
+
+- 支持三类受控渠道：`soha_software_library`（零大文件拷贝登记至企业软件库）、`object_storage_or_apphosting`（向受控前缀写不可变清单与 `latest.json` 或交由应用托管发布）与 `controlled_webhook`（经 `netguard` SSRF 围栏拦截内网/元数据地址并附带 HMAC-SHA256 签名）。
+- 外部 Webhook 仅返回 2xx 时状态严格保持 `pending_channel_ack`（等待渠道确认），直至收到携带一次性确认令牌的签名 `/ack` 回执或经 SSRF 受检的 `reprobe` 确认后才流转至 `published_visible`；记录 `selectedFileDigests[]` 支撑按安装包 `sha256` 全链路反查。
+
+## 权限模型（活跃权限键）
+
+工作台所有接口与前端入口均仅使用活跃细粒度权限键，不包含已弃用的 `.manage` 别名：
+
+- 应用与环境：`delivery.applications.view`、`delivery.application.update`、`delivery.application-environments.view`、`delivery.application-environments.update`
+- 发布与工作流：`delivery.releases.view`、`delivery.releases.trigger`、`delivery.workflows.view`、`delivery.workflows.trigger`
+- 制品、模板与基础设施：`delivery.release-bundles.view`、`delivery.execution-tasks.view`、`delivery.registries.view`、`delivery.templates.view`、`delivery.templates.update`
+- 跨工作台最小联合权限：Docker Compose 运行态联合要求 `docker.projects.view`；VM 运行态联合要求 `virtualization.vms.view`；VM 发版与恢复联合要求 `virtualization.vms.connect`；VM 远程命令变更独立要求 `virtualization.vm-access.update`。
+
+## 验证边界说明
+
+上述架构能力、OpenAPI 公开契约、PostgreSQL 迁移守卫（`0002`–`0006`）、Core/Agent/CLI 竞态单测、架构边界、圈复杂度与 Web 类型/单测/构建/路由基线均已在工作区候选版本完成验证；真实 PostgreSQL 实库迁移演练、实机多 Linux VM（`ssh_relay` + `vm_agent` 混部）、实机 Docker 主机、外部 S3/MinIO 2 GiB 分片传输、真实 K3s/Prometheus 与端到端浏览器验收仍属于目标部署环境现场验收项，详见 [应用交付控制面基线](./application-delivery.md)。

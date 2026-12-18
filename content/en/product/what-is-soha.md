@@ -6,6 +6,8 @@ Soha helps teams with self-managed business systems and limited operations staff
 
 Kubernetes is one supported runtime. Soha also covers virtualization, Docker, identity, and internal access, with further capabilities driven by practical operations needs. Supported platforms, deployment requirements, and experimental limitations remain documented per capability.
 
+Employees use [Soha Connect](/en/docs/product/soha-connect/) to open assigned apps, connect to the company network, and install approved software. Administrators manage assignments, device admission, and access policies in the Soha console.
+
 Soha focuses on open-source, self-hosted, and private deployment. The open-source distribution runs independently of a hosted service; database and optional runtime prerequisites remain documented in the deployment guides.
 
 ## Naming And Public Entry Points

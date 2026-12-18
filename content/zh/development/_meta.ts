@@ -1,5 +1,6 @@
 export default {
   'local-development': '本地开发',
+  'soha-connect': 'Soha Connect 本地开发',
   'frontend-structure': '前端结构',
   'backend-structure': '后端结构',
   configuration: '配置',

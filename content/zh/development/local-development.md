@@ -1,5 +1,7 @@
 # 本地开发
 
+开发桌面客户端请参阅 [Soha Connect 本地开发](/zh/docs/development/soha-connect/)。
+
 ## 依赖组件
 
 ### PostgreSQL

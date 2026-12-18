@@ -5,6 +5,7 @@ export default {
   'agent-runtime': 'Agent Runtime',
   'kubernetes-workbench': 'Kubernetes Workbench',
   'network-access': 'Network Access Workbench',
+  'soha-connect': 'Deploy Soha Connect',
   'app-hosting': 'Workspace App Hosting',
   'backup-and-portal-inbox': 'Encrypted Backups & Portal Inbox',
   'assistant-mesh-and-space-map': 'Heya Assistant Mesh & 3D Space Map',

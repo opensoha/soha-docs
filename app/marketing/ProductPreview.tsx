@@ -142,6 +142,12 @@ export function ProductPreview({ locale }: { locale: Locale }) {
                   <span>{item.linkLabel}</span>
                   <ArrowRight width="15" height="15" />
                 </Link>
+                {item.id === 'access' && (
+                  <Link className={styles.textLink} href={withLocale(locale, '/docs/product/soha-connect')}>
+                    <span>{copy.connectLink}</span>
+                    <ArrowRight width="15" height="15" />
+                  </Link>
+                )}
                 <a
                   className={styles.demoInlineLink}
                   href={DEMO_URL}

@@ -1,5 +1,7 @@
 # 网络访问工作台运维指南
 
+桌面端使用方法见 [Soha Connect 使用指南](/zh/docs/product/soha-connect/)。配置终端网络服务前，请先核对[各平台部署条件](/zh/docs/operations/soha-connect/)。
+
 网络访问工作台使用同一套用户、组织、设备、站点、资源和策略，统一管理 Wi-Fi/有线准入、WireGuard VPN、ZTNA 与 mihomo。Soha 是授权真实源，但控制面不转发用户流量。
 
 ## 运行边界
@@ -10,7 +12,7 @@
 | `network-control` | 端点/NAS/网关注册、配置、租约和会话控制 | `/api/network-control/v1/**`，端口 `8082`，mTLS |
 | `ingest` | 心跳、RADIUS Accounting 和代理汇总 | `/api/ingest/v1/**`，端口 `8083`，mTLS，独立 PostgreSQL |
 | `network-gateway` | WireGuard、路由和 deny-first 防火墙执行 | 独立 Linux 数据面，需要 `NET_ADMIN` |
-| `soha-app-service` | 端点 WireGuard、路由、DNS 和 mihomo 的唯一协调者 | Windows LocalSystem 服务与受限 Named Pipe |
+| `soha-app-service` | 按平台管理终端准入、WireGuard、路由、DNS 和受管代理 | Windows 系统服务、macOS 后台服务、Linux 准入服务 |
 | FreeRADIUS/NAS adapter | EAP/RADIUS 协议和交换机/AP 属性转换 | 独立运行时，不保存 Soha 授权策略 |
 
 核心、控制和 ingest 只承载控制消息。实际 VPN/ZTNA 流量只经过端点与 `network-gateway`，高频遥测只进入 ingest 数据库。
@@ -48,7 +50,7 @@ Soha 使用原生 WireGuard；NetBird 只作为设计参考，不是运行依赖
 - `managed_follow`：管理员下发订阅与选定节点。
 - `app_subscription`：App 保存订阅并由用户选择节点。
 
-MVP 只开放回环地址上的 mixed proxy。mihomo TUN、默认路由、LAN 监听和系统 DNS 均关闭，WireGuard 保持分流路由和 DNS 所有权。订阅更新走 `DIRECT`，避免代理提供者通过自身形成回环。mihomo 更新失败只回滚或关闭 mihomo，不会拆除 WireGuard；WireGuard 失败也不会改写已验证的代理状态。
+受管代理配置只开放回环地址上的 mixed proxy。mihomo TUN、默认路由、LAN 监听和系统 DNS 均关闭，WireGuard 保持分流路由和 DNS 所有权。订阅更新走 `DIRECT`，避免代理提供者通过自身形成回环。mihomo 更新失败只回滚或关闭 mihomo，不会拆除 WireGuard；WireGuard 失败也不会改写已验证的代理状态。
 
 ## 部署
 

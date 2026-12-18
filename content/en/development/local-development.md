@@ -1,5 +1,7 @@
 # Local Development
 
+For the desktop client, see [Soha Connect local development](/en/docs/development/soha-connect/).
+
 ## Dependencies
 
 ### PostgreSQL

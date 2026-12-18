@@ -1,5 +1,7 @@
 # Network Access Workbench Operations
 
+For desktop access, see the [Soha Connect user guide](/en/docs/product/soha-connect/). Check [platform requirements](/en/docs/operations/soha-connect/) before provisioning the endpoint service.
+
 The Network Access Workbench applies one user, organization, device, site, resource, and policy model to Wi-Fi/wired admission, WireGuard VPN, ZTNA, and mihomo. Soha is the authorization source, but its control plane never forwards user traffic.
 
 ## Runtime boundaries
@@ -10,7 +12,7 @@ The Network Access Workbench applies one user, organization, device, site, resou
 | `network-control` | Endpoint/NAS/gateway enrollment, configuration, leases, and session control | `/api/network-control/v1/**`, port `8082`, mTLS |
 | `ingest` | Heartbeats, RADIUS Accounting, and proxy aggregates | `/api/ingest/v1/**`, port `8083`, mTLS, separate PostgreSQL |
 | `network-gateway` | WireGuard, routing, and deny-first firewall enforcement | Separate Linux data plane with `NET_ADMIN` |
-| `soha-app-service` | Sole endpoint coordinator for WireGuard, routes, DNS, and mihomo | Windows LocalSystem service and restricted Named Pipe |
+| `soha-app-service` | Coordinates admission, WireGuard, routes, DNS, and managed proxy as supported by the platform | Windows system service, macOS background service, Linux admission service |
 | FreeRADIUS/NAS adapter | EAP/RADIUS protocol and switch/AP attribute translation | Separate runtime with no independent Soha policy store |
 
 Core, control, and ingest carry control messages only. VPN/ZTNA packets travel between the endpoint and `network-gateway`; high-frequency telemetry goes only to the ingest database.
@@ -48,7 +50,7 @@ The workbench supports two mihomo modes:
 - `managed_follow`: an administrator supplies the subscription and selected node.
 - `app_subscription`: the App stores the subscription and the user selects a node.
 
-The MVP exposes only a loopback mixed proxy. mihomo TUN, default routes, LAN listening, and system DNS ownership stay disabled while WireGuard owns split routes and DNS. Provider downloads use `DIRECT` to avoid proxy-provider loops. A failed mihomo update rolls back or disables only mihomo; it does not remove WireGuard, and a WireGuard failure does not rewrite the last verified proxy state.
+The managed proxy configuration exposes only a loopback mixed proxy. mihomo TUN, default routes, LAN listening, and system DNS ownership stay disabled while WireGuard owns split routes and DNS. Provider downloads use `DIRECT` to avoid proxy-provider loops. A failed mihomo update rolls back or disables only mihomo; it does not remove WireGuard, and a WireGuard failure does not rewrite the last verified proxy state.
 
 ## Deployment
 
